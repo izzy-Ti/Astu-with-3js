@@ -183,17 +183,21 @@ export function roundPlanter(B, x, z, rad, h = 0.4) {
 // gnarled, mostly dead tree (big stump near the stair-end corner, photos 145530-145536)
 function bareTree(B, x, z, h, crown, seed) {
   const r = rng(seed * 7 + 1)
-  const base = new THREE.Vector3(x, 0, z), top = new THREE.Vector3(x + 0.3, h * 0.35, z - 0.2)
-  limb(B, 'bark', base, top, 0.5, 0.35, 9)
+  const base = new THREE.Vector3(x, 0, z), top = new THREE.Vector3(x + 0.25, h * 0.34, z - 0.15)
+  limb(B, 'bark', base, top, 0.44, 0.30, 9)
   B.collider(box(x - 0.5, 0, z - 0.5, x + 0.5, 2.2, z + 0.5))
   // a split-off broken limb lying sideways
-  limb(B, 'bark', top, new THREE.Vector3(x + 2.2, 0.9, z + 0.8), 0.3, 0.18, 7)
+  limb(B, 'bark', top, new THREE.Vector3(x + 1.8, 0.85, z + 0.65), 0.26, 0.14, 7)
   const ends = []
-  for (let i = 0; i < 6; i++) {
-    const a = r() * Math.PI * 2, e = new THREE.Vector3(x + Math.cos(a) * crown * 0.7, h * (0.6 + r() * 0.4), z + Math.sin(a) * crown * 0.7)
-    limb(B, 'bark', top, e, 0.18, 0.05, 6); ends.push(e)
+  for (let i = 0; i < 5; i++) {
+    const a = r() * Math.PI * 2, rad = crown * (0.45 + r() * 0.3)
+    const mid = new THREE.Vector3(x + Math.cos(a) * rad * 0.55, h * (0.48 + r() * 0.14), z + Math.sin(a) * rad * 0.55)
+    const e = new THREE.Vector3(x + Math.cos(a + 0.35) * rad, h * (0.64 + r() * 0.22), z + Math.sin(a + 0.35) * rad)
+    limb(B, 'bark', top, mid, 0.15, 0.09, 6)
+    limb(B, 'bark', mid, e, 0.09, 0.04, 5)
+    ends.push(e)
   }
-  for (const e of ends) for (let i = 0; i < 3; i++) card(B, 'leafDry', e.clone().add(new THREE.Vector3((r() - 0.5) * 1.5, (r() - 0.3), (r() - 0.5) * 1.5)), 1.2, r, e)
+  for (const e of ends) for (let i = 0; i < 3; i++) card(B, 'leafDry', e.clone().add(new THREE.Vector3((r() - 0.5) * 1.2, (r() - 0.3) * 0.8, (r() - 0.5) * 1.2)), 1.0, r, e)
 }
 
 // beige pyramid canopy tent (outdoor café)
