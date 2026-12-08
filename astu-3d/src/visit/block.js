@@ -1,13 +1,13 @@
 // Parametric ASTU gallery block, modelled on photos/buildings/001 + 002.
 //
 // Two styles seen on site:
-//  - 'bracket' (School of Electrical Eng. pair): galleries cantilevered on tapered brackets,
-//    thick solid parapet bands, stone end walls with D-shaped round balconies on every floor,
-//    and the signature stair: two flights side by side INSIDE the last bays of the gallery
-//    (outer lane runs out toward the end, inner lane comes back), with stacked semicircular
-//    half-landings projecting past the end wall and a square pier under the lowest one.
-//  - 'column' (Block 510 / LAB 5 U-block): square posts at the gallery edge, lower parapets,
-//    plain gable ends; same stair layout but with square box half-landings.
+//  - 'bracket' (School of Electrical Eng. pair B 508 & B 509): galleries cantilevered on
+//    tapered brackets with a coffered edge fascia, thick solid parapet bands, stone end walls
+//    with D-shaped round balconies on every floor, and a projecting perpendicular (+Z) stair
+//    tower with two flights flanking a central yellow spine wall into stacked semicircular drums.
+//  - 'column' (Block 510 / LAB 5 U-block): square posts at the gallery edge, stepped alternating
+//    balcony bays, east corner projecting boxes with horizontal louver bars, notched gable crowns,
+//    rainwater downpipes, and taller security-barred classroom windows.
 //
 // Local frame: x along the block 0..len, body z in [-D, 0], gallery z in [0, G] (faces +z), y up.
 // Ends: 'round' | 'plain' | 'open' | 'stair' | 'stairSquare' (start = x 0, end = x len).
@@ -15,14 +15,65 @@ import * as THREE from 'three'
 import { box, prism, prismX, wallPath, hexa, quad, arcPts } from './builder.js'
 
 const isStair = (e) => e === 'stair' || e === 'stairSquare'
-const FLAND = 3.6 // front stair: floor landing width along the façade
+const STAIR_R = 1.55 // half-width & drum radius of front projecting stair tower
+const STAIR_FILLET = 0.65 // quarter-round fillet radius connecting corridor parapet to stair
+const STAIR_PAR_T = 0.18 // parapet wall thickness
+
+// Shared helper to add a sloped fluorescent ceiling light fixture flush under an angled soffit
+function slopedFixture(B, xc, z0, y0, z1, y1) {
+  const za = z0 + (z1 - z0) * 0.28, zb = z0 + (z1 - z0) * 0.72
+  const ya = y0 + (y1 - y0) * 0.28, yb = y0 + (y1 - y0) * 0.72
+  B.add('fixture', hexa(
+    [[xc - 0.08, ya - 0.05, za], [xc + 0.08, ya - 0.05, za], [xc + 0.08, yb - 0.05, zb], [xc - 0.08, yb - 0.05, zb]],
+    [[xc - 0.08, ya, za], [xc + 0.08, ya, za], [xc + 0.08, yb, zb], [xc - 0.08, yb, zb]]
+  ))
+  B.add('fixtureSlot', hexa(
+    [[xc - 0.032, ya - 0.055, za + (zb - za) * 0.08], [xc + 0.032, ya - 0.055, za + (zb - za) * 0.08],
+     [xc + 0.032, yb - 0.055, zb - (zb - za) * 0.08], [xc - 0.032, yb - 0.055, zb - (zb - za) * 0.08]],
+    [[xc - 0.032, ya - 0.048, za + (zb - za) * 0.08], [xc + 0.032, ya - 0.048, za + (zb - za) * 0.08],
+     [xc + 0.032, yb - 0.048, zb - (zb - za) * 0.08], [xc - 0.032, yb - 0.048, zb - (zb - za) * 0.08]]
+  ))
+}
+
+// Helper to add a 3D classroom door with timber frame, chevron double leaves, transom, handle, and plate
+function addDoorBay(B, put, dx, y, { dw = 1.28, dh = 2.85, plate = true, bucket = false } = {}) {
+  B.add('concrete', box(dx - 0.04, y, 0.01, dx, y + dh, 0.065))
+  B.add('concrete', box(dx + dw, y, 0.01, dx + dw + 0.04, y + dh, 0.065))
+  B.add('concrete', box(dx - 0.04, y + dh - 0.05, 0.01, dx + dw + 0.04, y + dh, 0.065))
+  B.add('concrete', box(dx, y + 2.08 - 0.03, 0.01, dx + dw, y + 2.08 + 0.03, 0.055))
+  put('door', quad(dw, 2.08), dx + dw / 2, y + 1.04, 0.04)
+  B.add('doorHandle', box(dx + dw - 0.18, y + 0.96, 0.041, dx + dw - 0.14, y + 1.10, 0.046))
+  B.add('doorHandle', box(dx + dw - 0.28, y + 1.02, 0.046, dx + dw - 0.16, y + 1.05, 0.07))
+  put('window', quad(dw, dh - 2.13), dx + dw / 2, y + 2.10 + (dh - 2.10) / 2, 0.04)
+  if (plate) put('plate', quad(0.28, 0.18), dx + dw + 0.22, y + 1.78, 0.052)
+  if (bucket) B.add('bucketRed', new THREE.CylinderGeometry(0.11, 0.08, 0.25, 8).translate(dx - 0.22, y + 0.125, 0.22))
+}
+
+// Helper for ground-level concrete access steps spanning [xA, xB] at the corridor edge z = G
+function addGroundSteps(B, xA, xB, P, G, depth = 0.85, steps = 2) {
+  for (let s = 0; s < steps; s++) {
+    const z0 = G + (depth / steps) * s, z1 = G + (depth / steps) * (s + 1)
+    const yTop = P * ((steps - s) / steps)
+    B.add('stairs', box(xA, 0, z0, xB, yTop, z1))
+  }
+  B.collider(hexa(
+    [[xA, 0, G + depth + 0.15], [xB, 0, G + depth + 0.15], [xB, 0, G - 0.15], [xA, 0, G - 0.15]],
+    [[xA, 0.02, G + depth + 0.15], [xB, 0.02, G + depth + 0.15], [xB, P, G - 0.15], [xA, P, G - 0.15]]
+  ))
+}
 
 export function galleryBlock(B, o) {
   const {
     len = 44, D = 8.5, G = 2.6, F = 4, FH = 3.4, P = 0.45, bay = 3.7,
     start = 'round', end = 'stair', stone = [], style = 'bracket',
     gaps = [0.3, 0.7], posters = true, gable = [true, true], roof = true, trim = [0, 0],
-    front = [], // front-standing stair towers: [{ x: centre of the corridor connection, dir: -1|1, sign: 'B 508' }]
+    front = [], // front-standing stair towers: [{ x, sign, signFloor, signSide, sinks, hasRack }]
+    cornerSign = null, // e.g. { x, key } for B 508 west corner label
+    steppedBays = [], // bay indices (Block 510) whose corridor balconies project forward
+    wingEnd = null, // 'start' | 'end' (Block 510 east wing projecting box + horizontal louvers)
+    downpipes = false,
+    notchedGable = false,
+    tallWindows = false,
   } = o
   const lvl = (k) => P + k * FH
   const yT = lvl(F)
@@ -31,6 +82,7 @@ export function galleryBlock(B, o) {
   const sz0 = isStair(start) ? RUN : 0, sz1 = isStair(end) ? len - RUN : len // gallery floor extent
   const col = style === 'column'
   const parH = col ? 1.0 : 1.05
+  const stairOpenHalf = STAIR_R - STAIR_PAR_T / 2 + STAIR_FILLET // 2.11 m around f.x
 
   // ---------------------------------------------------------------- body + roof
   B.add('render', box(0, 0, -D, len, yT, 0), { collide: true })
@@ -45,6 +97,12 @@ export function galleryBlock(B, o) {
     B.add('render', prismX([[zA, yT], [zB, yT], [zB, roofY], [zr, roofY + rise], [zA, roofY]], xa, xb), { collide: true })
     B.add('parapet', prismX([[zA - 0.15, yT + 0.3], [zB + 0.15, yT + 0.3], [zB + 0.15, yT + 0.62],
       [zr, yT + 0.62 + rise], [zA - 0.15, yT + 0.62]], xa - 0.12, xb + 0.12))
+    if (notchedGable) {
+      // Twin raised concrete ridge blocks seen on Block 510 gable ends (photos 113618, 113709)
+      for (const [za, zb] of [[zr - 1.35, zr - 0.35], [zr + 0.35, zr + 1.35]]) {
+        B.add('parapet', box(xa - 0.12, yT + 0.62 + rise * 0.72, za, xb + 0.12, yT + 0.62 + rise + 0.52, zb))
+      }
+    }
   })
   if (roof) {
     const sl = (z0, y0, z1, y1) => B.add('roof', hexa(
@@ -57,61 +115,58 @@ export function galleryBlock(B, o) {
   for (const e of stone) {
     const x = e === 'start' ? -0.14 : len
     B.add('stone', box(x, 0, -D - 0.14, x + 0.14, yT + 0.1, 0.02))
+    // concrete entrance apron / steps running along the stone end wall (photo 145649)
+    const ax0 = e === 'start' ? -0.95 : len, ax1 = e === 'start' ? 0 : len + 0.95
+    B.add('concrete', box(ax0, 0, -D - 0.15, ax1, 0.18, G), { collide: true })
   }
 
   // ---------------------------------------------------------------- façades
   const put = (key, geo, cx, cy, z, back) => B.frame(cx, cy, z, back ? Math.PI : 0, () => B.add(key, geo))
   const hash = (a, b) => { const n = Math.sin(a * 127.1 + b * 311.7 + len * 17.3) * 43758.5453; return n - Math.floor(n) }
-  // window ribbon: n units from the 4-unit atlas, starting at a random unit
-  const win = (ww, h, cx, cy, z, back, a, b) => {
+  const win = (ww, h, cx, cy, z, back, a, b, grille = false) => {
     const n = Math.max(1, Math.round(ww / 1.7))
-    put('window', quad(ww, h, n / 4, 1, Math.floor(hash(a, b) * 4) / 4), cx, cy, z, back)
+    put(grille ? 'windowGrille' : 'window', quad(ww, h, n / 4, 1, Math.floor(hash(a, b) * 4) / 4), cx, cy, z, back)
   }
+  const winH = tallWindows ? 1.42 : 0.85
+  const winCyOff = tallWindows ? 2.08 : 2.42
+  const sillY = winCyOff - winH / 2 - 0.03
+
   for (let k = 0; k < F; k++) {
     const y = lvl(k)
     for (let i = 0; i < nb; i++) {
       const x0 = i * bw, xc = x0 + bw / 2
-      // gallery side: clerestory ribbon tucked under the beams, tall doors with glazed transoms
-      const isBehindStair = front.some((f) => Math.abs(xc - f.x) < 2.2)
-      const door = !isBehindStair && (i % 3 === 1 || (k === 0 && i % 4 === 3))
+      const inWingCorner = (wingEnd === 'start' && i === 0) || (wingEnd === 'end' && i === nb - 1)
+      if (inWingCorner && k === 0) {
+        // Painted white/cream door & board tucked in the wing end alcove (photo 145629)
+        put('trim', quad(1.15, 2.0), xc, y + 1.15, 0.045)
+        const ww = bw - 0.5
+        win(ww, winH, xc, y + winCyOff, 0.05, false, i, k, tallWindows)
+        continue
+      }
+      const inStairOpening = front.some((f) => Math.abs(xc - f.x) < 2.2)
+      const inCustomGroundBay = k === 0 && front.some((f) => xc >= f.x - (f.sinks ? 7.2 : 4.6) && xc <= f.x + (f.hasRack ? 6.6 : 4.6))
+      const door = i >= 2 && i <= nb - 2 && !inStairOpening && !inCustomGroundBay && (i % 3 === 1 || (k === 0 && i % 4 === 3))
       if (door) {
-        const dw = 1.32, dh = 2.85, dx = x0 + 0.85
-        // 3D door frame
-        B.add('concrete', box(dx - 0.04, y, 0.01, dx, y + dh, 0.065)) // left jamb
-        B.add('concrete', box(dx + dw, y, 0.01, dx + dw + 0.04, y + dh, 0.065)) // right jamb
-        B.add('concrete', box(dx - 0.04, y + dh - 0.05, 0.01, dx + dw + 0.04, y + dh, 0.065)) // top header
-        B.add('concrete', box(dx, y + 2.10 - 0.03, 0.01, dx + dw, y + 2.10 + 0.03, 0.055)) // transom rail
-        // recessed door leaf
-        put('door', quad(dw, 2.10), dx + dw / 2, y + 1.05, 0.04)
-        // 3D metal door handle
-        B.add('doorHandle', box(dx + dw - 0.18, y + 0.96, 0.041, dx + dw - 0.14, y + 1.10, 0.046)) // escutcheon
-        B.add('doorHandle', box(dx + dw - 0.28, y + 1.02, 0.046, dx + dw - 0.16, y + 1.05, 0.07)) // lever handle
-        // transom window
-        put('window', quad(dw, dh - 2.15), dx + dw / 2, y + 2.10 + (dh - 2.10) / 2, 0.04)
-        // room plate
-        put('plate', quad(0.28, 0.18), dx + dw + 0.22, y + 1.78, 0.052)
-        // red fire/sand bucket on ground floor
-        if (k === 0) {
-          B.add('bucketRed', new THREE.CylinderGeometry(0.11, 0.08, 0.25, 8).translate(dx - 0.20, y + 0.125, 0.20))
-        }
+        addDoorBay(B, put, x0 + 0.85, y, { bucket: k === 0 && !col })
         const ww = bw - 2.0
-        win(ww, 0.85, x0 + 1.75 + ww / 2, y + 2.42, 0.05, false, i, k)
-        // window sill
-        B.add('curb', box(x0 + 1.75, y + 1.96, 0.01, x0 + 1.75 + ww, y + 2.02, 0.065))
-        if (k === 0 && posters && i % 2 === 1 && ww > 1.5) put('poster', quad(1.9, 1.33), x0 + 1.75 + ww / 2, y + 1.22, 0.06)
+        win(ww, winH, x0 + 1.75 + ww / 2, y + winCyOff, 0.05, false, i, k, tallWindows)
+        B.add('curb', box(x0 + 1.75, y + sillY, 0.01, x0 + 1.75 + ww, y + sillY + 0.06, 0.065))
+        if (k === 0 && posters && i % 2 === 1 && ww > 1.5 && !inCustomGroundBay) {
+          put('poster', quad(1.9, 1.33), x0 + 1.75 + ww / 2, y + 1.22, 0.06)
+        }
       } else {
         const ww = bw - 0.5
-        win(ww, 0.85, xc, y + 2.42, 0.05, false, i, k)
-        // window sill
-        B.add('curb', box(xc - ww / 2, y + 1.96, 0.01, xc + ww / 2, y + 2.02, 0.065))
-        if (col) {
-          // Block 510 window security iron bars (photos 145622, 145624)
-          for (let bx = xc - ww / 2 + 0.12; bx < xc + ww / 2 - 0.05; bx += 0.18) {
-            B.add('post', box(bx - 0.012, y + 2.0, 0.045, bx + 0.012, y + 2.85, 0.065))
+        win(ww, winH, xc, y + winCyOff, 0.05, false, i, k, tallWindows)
+        B.add('curb', box(xc - ww / 2, y + sillY, 0.01, xc + ww / 2, y + sillY + 0.06, 0.065))
+        if (col && tallWindows) {
+          for (let bx = xc - ww / 2 + 0.14; bx < xc + ww / 2 - 0.06; bx += 0.22) {
+            B.add('post', box(bx - 0.014, y + sillY + 0.04, 0.045, bx + 0.014, y + winCyOff + winH / 2, 0.07))
           }
         }
-        // some upper-floor bays have a terracotta board panel under the window (photo 113643)
-        if (k > 0 && hash(i + 9, k) < 0.14) put('panel', quad(ww * 0.62, 0.42), xc - ww * 0.12, y + 1.76, 0.05)
+        // upper-floor terracotta board panel under window (photos 113643, fix.jpg, 145543)
+        if (!col && k === 1 && hash(i + 9, k) < 0.22 && !front.some((f) => Math.abs(xc - f.x) < 1.8)) {
+          put('panel', quad(ww * 0.58, 0.44), xc - ww * 0.1, y + 1.74, 0.05)
+        }
       }
       // back side: classroom windows
       const wb = bw - 0.8
@@ -119,46 +174,81 @@ export function galleryBlock(B, o) {
       B.add('curb', box(xc - wb / 2, y + 1.15, -D - 0.08, xc + wb / 2, y + 1.22, -D))
     }
   }
-  // wall pilasters (both styles) and edge posts (column style)
+  // wall pilasters (both styles), edge posts & downpipes (column style)
   for (let i = 0; i <= nb; i++) {
     const x = Math.min(len - 0.2, Math.max(0.2, i * bw))
     B.add('wall', box(x - 0.2, P, 0, x + 0.2, yT - 0.1, 0.22))
     B.add('dado', box(x - 0.21, P, 0, x + 0.21, P + 1.05, 0.235))
-    if (col && x > sz0 + 0.3 && x < sz1 - 0.3) B.add('render', box(x - 0.2, 0, G - 0.4, x + 0.2, yT, G), { collide: true })
+    if (col && x > sz0 + 0.3 && x < sz1 - 0.3) {
+      B.add('render', box(x - 0.2, 0, G - 0.4, x + 0.2, yT, G), { collide: true })
+      if (downpipes && (i % 2 === 0 || i === 1 || i === nb - 1)) {
+        const px = Math.min(len - 0.25, Math.max(0.25, x + 0.18))
+        B.add('curb', box(px - 0.12, 0, G - 0.05, px + 0.12, 0.24, G + 0.18))
+        B.add('fixture', new THREE.CylinderGeometry(0.055, 0.055, yT - 0.1, 8).translate(px, yT / 2 + 0.05, G + 0.06))
+      }
+    }
   }
   if (col) for (const x of [sz0 + 0.2, sz1 - 0.2]) B.add('render', box(x - 0.2, 0, G - 0.4, x + 0.2, yT, G), { collide: true })
 
+  // small white corner block code sticker (e.g. 'B 508' in photos 113720, 145647)
+  if (cornerSign) {
+    const csx = cornerSign.x !== undefined ? cornerSign.x : len - 0.22
+    put(cornerSign.key, quad(0.42, 0.26), csx, P + 1.22, 0.24)
+  }
+
   // ---------------------------------------------------------------- galleries
+  const stepSet = new Set(steppedBays)
   for (let k = 1; k <= F; k++) {
     const y = lvl(k), top = k === F ? y + 0.3 : y + parH
     const xa = k === F ? 0 : sz0, xb = k === F ? len : sz1
     B.add('concrete', box(xa, y - 0.25, 0, xb, y, G), { collide: true })
-    // corridor tiled floor surface
     B.add('corridorTile', box(xa, y - 0.02, 0.02, xb, y, G - 0.18))
     const pa = Math.max(xa, trim[0]), pb = Math.min(xb, len - trim[1])
-    // parapet segments, opened where a front stair landing joins the corridor
+
+    // parapet segments, opened where a front stair landing joins the corridor (all upper levels incl. roof)
     let segs = [[pa, pb]]
-    if (k < F) for (const f of front) {
-      const o0 = f.x - FLAND / 2, o1 = f.x + FLAND / 2
+    for (const f of front) {
+      const o0 = f.x - stairOpenHalf, o1 = f.x + stairOpenHalf
       segs = segs.flatMap(([a, b]) => (o1 <= a || o0 >= b ? [[a, b]] : [[a, o0], [o1, b]].filter(([u, v]) => v - u > 0.05)))
+    }
+    if (col && k < F && stepSet.size) {
+      // Split out stepped projecting balcony bays for Block 510 (photos 145622, 145624)
+      for (const bi of stepSet) {
+        const ba = Math.max(pa, bi * bw + 0.18), bb = Math.min(pb, (bi + 1) * bw - 0.18)
+        if (bb - ba < 0.8) continue
+        segs = segs.flatMap(([a, b]) => (bb <= a || ba >= b ? [[a, b]] : [[a, ba], [bb, b]].filter(([u, v]) => v - u > 0.05)))
+        const zOut = G + 0.36
+        B.add('concrete', box(ba, y - 0.25, G - 0.18, bb, y, zOut), { collide: true })
+        B.add('corridorTile', box(ba + 0.16, y - 0.02, G - 0.18, bb - 0.16, y, zOut - 0.18))
+        B.add('parapet', box(ba, y - 0.3, zOut - 0.18, bb, top, zOut), { collide: true })
+        B.add('parapet', box(ba - 0.03, top - 0.07, zOut - 0.22, bb + 0.03, top, zOut + 0.04))
+        B.add('parapet', box(ba, y - 0.3, G - 0.18, ba + 0.18, top, zOut - 0.18), { collide: true })
+        B.add('parapet', box(bb - 0.18, y - 0.3, G - 0.18, bb, top, zOut - 0.18), { collide: true })
+      }
     }
     for (const [a, b] of segs) {
       B.add('parapet', box(a, y - (col ? 0.3 : 0.45), G - 0.18, b, top, G), { collide: true })
-      B.add('parapet', box(a, top - 0.08, G - 0.24, b, top, G + 0.05)) // capping lip
+      B.add('parapet', box(a, top - 0.08, G - 0.24, b, top, G + 0.05))
     }
     B.add('trim', box(xa, y - 0.27, 0, xb, y - 0.25, G - 0.18)) // white-painted soffit
-    for (let i = 0; i < nb; i++) { // surface-mounted strip-light boxes under each bay
+    for (let i = 0; i < nb; i++) {
       const xc = (i + 0.5) * bw
       if (xc < xa + 0.8 || xc > xb - 0.8) continue
       B.add('fixture', box(xc - 0.6, y - 0.32, G * 0.45 - 0.09, xc + 0.6, y - 0.27, G * 0.45 + 0.09))
       B.add('fixtureSlot', box(xc - 0.52, y - 0.325, G * 0.45 - 0.035, xc + 0.52, y - 0.32, G * 0.45 + 0.035))
     }
-    if (!col) for (let i = 0; i <= nb; i++) { // white tapered cantilever beams
-      const x = Math.min(len - 0.3, Math.max(0.3, i * bw)), yb = y - 0.27
-      if (x < xa || x > xb) continue
-      B.add('trim', hexa(
-        [[x - 0.17, yb - 0.5, 0], [x + 0.17, yb - 0.5, 0], [x + 0.17, yb - 0.16, G - 0.2], [x - 0.17, yb - 0.16, G - 0.2]],
-        [[x - 0.17, yb, 0], [x + 0.17, yb, 0], [x + 0.17, yb, G - 0.2], [x - 0.17, yb, G - 0.2]]))
+    if (!col) {
+      for (let i = 0; i <= nb; i++) { // white tapered cantilever beams
+        const x = Math.min(len - 0.3, Math.max(0.3, i * bw)), yb = y - 0.27
+        if (x < xa || x > xb) continue
+        B.add('trim', hexa(
+          [[x - 0.17, yb - 0.5, 0], [x + 0.17, yb - 0.5, 0], [x + 0.17, yb - 0.16, G - 0.2], [x - 0.17, yb - 0.16, G - 0.2]],
+          [[x - 0.17, yb, 0], [x + 0.17, yb, 0], [x + 0.17, yb, G - 0.2], [x - 0.17, yb, G - 0.2]]))
+      }
+      // Coffered longitudinal fascia beam along corridor outer underside (photo 113643)
+      for (const [a, b] of segs) {
+        if (b - a > 0.4) B.add('trim', box(a, y - 0.43, G - 0.30, b, y - 0.27, G - 0.18))
+      }
     }
   }
 
@@ -166,24 +256,100 @@ export function galleryBlock(B, o) {
   B.add('concrete', box(0, 0, 0, len, P, G), { collide: true })
   B.add('corridorTile', box(0, P - 0.02, 0.02, len, P, G - 0.18))
   {
-    const gx = gaps.map((g) => g * len)
-    let x = Math.max(sz0, trim[0])
-    for (const g of gx.concat([sz1])) {
-      const xe = g === sz1 ? Math.min(sz1, len - trim[1]) : g - 1.1
-      if (xe > x + 0.1) B.add('parapet', box(x, P, G - 0.18, xe, P + 0.9, G), { collide: true })
-      if (g !== sz1) {
-        B.add('stairs', box(g - 1.1, 0, G, g + 1.1, P * 0.5, G + 0.35))
-        B.collider(hexa(
-          [[g - 1.1, 0, G + 1.0], [g + 1.1, 0, G + 1.0], [g + 1.1, 0, G - 0.2], [g - 1.1, 0, G - 0.2]],
-          [[g - 1.1, 0.02, G + 1.0], [g + 1.1, 0.02, G + 1.0], [g + 1.1, P, G - 0.2], [g - 1.1, P, G - 0.2]]))
-        x = g + 1.1
+    const gapZones = gaps.map((g) => [g * len - 1.1, g * len + 1.1])
+    for (const f of front) {
+      // Keep the front stair entry open (plus wider opening for sinks/poster steps on the -x side if sinks)
+      const extraNeg = f.sinks ? 5.2 : (f.hasRack ? 3.2 : 0.4)
+      gapZones.push([f.x - stairOpenHalf - extraNeg, f.x + stairOpenHalf + 0.35])
+    }
+    if (col && stepSet.size) {
+      for (const bi of stepSet) {
+        const ba = bi * bw + 0.18, bb = (bi + 1) * bw - 0.18
+        gapZones.push([ba, bb])
+        const zOut = G + 0.36
+        B.add('concrete', box(ba, 0, G - 0.18, bb, P, zOut), { collide: true })
+        B.add('parapet', box(ba, P, zOut - 0.18, bb, P + 0.90, zOut), { collide: true })
+        B.add('parapet', box(ba, P, G - 0.18, ba + 0.18, P + 0.90, zOut - 0.18), { collide: true })
+        B.add('parapet', box(bb - 0.18, P, G - 0.18, bb, P + 0.90, zOut - 0.18), { collide: true })
+      }
+    }
+    let segs = [[Math.max(sz0, trim[0]), Math.min(sz1, len - trim[1])]]
+    for (const [o0, o1] of gapZones) {
+      segs = segs.flatMap(([a, b]) => (o1 <= a || o0 >= b ? [[a, b]] : [[a, o0], [o1, b]].filter(([u, v]) => v - u > 0.15)))
+    }
+    for (const [a, b] of segs) B.add('parapet', box(a, P, G - 0.18, b, P + 0.9, G), { collide: true })
+    for (const g of gaps) {
+      const gx = g * len
+      if (!front.some((f) => Math.abs(gx - f.x) < stairOpenHalf + 3.0)) {
+        addGroundSteps(B, gx - 1.1, gx + 1.1, P, G, 0.95, 2)
       }
     }
   }
 
-  // ---------------------------------------------------------------- ends
+  // Block 510 east wing projecting corner balcony boxes + 4 horizontal louver bars (photos 145629, 145630)
+  if (wingEnd) {
+    const xOut = wingEnd === 'start' ? 0 : len
+    const dir = wingEnd === 'start' ? 1 : -1 // inward along wing
+    const boxW = 1.45, louvW = 0.62
+    const bx0 = Math.min(xOut, xOut + dir * boxW), bx1 = Math.max(xOut, xOut + dir * boxW)
+    const lx0 = Math.min(xOut + dir * boxW, xOut + dir * (boxW + louvW))
+    const lx1 = Math.max(xOut + dir * boxW, xOut + dir * (boxW + louvW))
+    const zOut = G + 0.42
+    for (let k = 0; k < F; k++) {
+      const y = lvl(k)
+      const yBot = k === 0 ? 0.08 : y - 0.26
+      B.add('concrete', box(bx0, yBot, G - 0.20, bx1, y, zOut), { collide: true })
+      B.add('parapet', box(bx0, y, zOut - 0.16, bx1, y + 0.96, zOut), { collide: true })
+      B.add('parapet', box(wingEnd === 'start' ? bx0 : bx1 - 0.16, y, 0.04, wingEnd === 'start' ? bx0 + 0.16 : bx1, y + 0.96, zOut), { collide: true })
+      B.add('parapet', box(wingEnd === 'start' ? bx1 - 0.16 : bx0, y, G - 0.20, wingEnd === 'start' ? bx1 : bx0 + 0.16, y + 0.96, zOut), { collide: true })
+      // 4 horizontal louver bars stacked vertically next to corner balcony
+      for (let b = 0; b < 4; b++) {
+        const ly = y + 0.18 + b * 0.20
+        B.add('concrete', box(lx0, ly - 0.035, G - 0.10, lx1, ly + 0.035, G - 0.02))
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- ends & front stairs
   const sinks = []
-  for (const f of front) { frontStair(B, { ...f, F, FH, P, G, lvl }); sinks.push(f.x - 2.2) }
+  for (const f of front) {
+    frontStair(B, { ...f, F, FH, P, G, lvl })
+    // Doors, posters, steps, and sinks flanking the stair along z = 0 (photos 113643, fix.jpg, 145543, 145547)
+    if (f.sinks) {
+      // B 508 (south block): on -x (EAST) side of stair -> timber door, twin pedestal sinks, ASTU poster, 3 wide steps, manhole
+      const xDoor = f.x - stairOpenHalf - 0.8
+      const xSink = f.x - stairOpenHalf - 2.35
+      const xPoster = f.x - stairOpenHalf - 4.15
+      const xFarDoor = f.x - stairOpenHalf - 5.95
+      addDoorBay(B, put, xDoor - 0.64, P, { plate: true })
+      sinks.push(xSink)
+      put('poster', quad(1.9, 1.33), xPoster, P + 1.24, 0.055)
+      addDoorBay(B, put, xFarDoor - 0.64, P, { plate: true })
+      // 3 wide concrete steps in front of the poster bay (photo fix.jpg)
+      addGroundSteps(B, xPoster - 1.25, xPoster + 1.25, P, G, 0.90, 3)
+      // Raised square concrete utility/manhole cover in front of sinks (photo fix.jpg)
+      B.add('concrete', box(xSink - 0.48, 0, G + 0.45, xSink + 0.48, 0.22, G + 1.35), { collide: true })
+      B.add('curb', box(xSink - 0.40, 0.21, G + 0.53, xSink + 0.40, 0.24, G + 1.27))
+    } else if (f.hasRack) {
+      // B 509 (north block): on +x (EAST) side of stair -> open door + red bucket, ASTU poster, AC rack, Computer Lab door
+      const xDoor = f.x + stairOpenHalf + 0.85
+      const xPoster = f.x + stairOpenHalf + 2.75
+      const xLabDoor = f.x + stairOpenHalf + 4.95
+      addDoorBay(B, put, xDoor - 0.64, P, { plate: true, bucket: true })
+      put('poster', quad(1.9, 1.33), xPoster, P + 1.24, 0.055)
+      addGroundSteps(B, xDoor - 0.6, xPoster + 0.9, P, G, 0.90, 2)
+      // Black steel wall bracket left of Computer Lab door (photo 145547)
+      B.add('post', box(xLabDoor - 1.15, P + 1.60, 0.04, xLabDoor - 0.50, P + 2.05, 0.28))
+      addDoorBay(B, put, xLabDoor - 0.64, P, { plate: true })
+    }
+    // Also add poster + door on the opposite (-sinks / -hasRack) side of the stair (photo 113643)
+    const oppDir = f.sinks ? 1 : -1
+    const xOppDoor = f.x + oppDir * (stairOpenHalf + 1.0)
+    const xOppPoster = f.x + oppDir * (stairOpenHalf + 2.8)
+    addDoorBay(B, put, xOppDoor - 0.64, P, { plate: true })
+    put('poster', quad(1.9, 1.33), xOppPoster, P + 1.24, 0.055)
+  }
+
   for (const [which, kind] of [['start', start], ['end', end]]) {
     const x0 = which === 'start' ? 0 : len, out = which === 'start' ? -1 : 1
     if (kind === 'round') roundEnd(B, { x0, out, F, lvl, G })
@@ -197,10 +363,13 @@ export function galleryBlock(B, o) {
       sinks.push(x0 - out * (RUN + 1.2))
     }
   }
-  // twin pedestal wash-basins on the ground-floor walkway next to the stair (photo 145456)
+  // twin pedestal ceramic wash-basins on the ground-floor walkway next to stair (photos 145456, fix.jpg)
   for (const sx of sinks) for (const dx of [-0.35, 0.35]) {
-    B.add('ceramic', new THREE.CylinderGeometry(0.08, 0.12, 0.75, 10).translate(sx + dx, P + 0.375, 0.35))
-    B.add('ceramic', box(sx + dx - 0.25, P + 0.75, 0.05, sx + dx + 0.25, P + 0.9, 0.5))
+    const bx = sx + dx
+    B.add('ceramic', new THREE.CylinderGeometry(0.07, 0.11, 0.76, 12).translate(bx, P + 0.38, 0.38))
+    B.add('ceramic', box(bx - 0.26, P + 0.74, 0.06, bx + 0.26, P + 0.88, 0.52))
+    B.add('metal', new THREE.CylinderGeometry(0.015, 0.015, 0.14, 8).translate(bx, P + 0.94, 0.15))
+    B.add('fixtureSlot', box(bx - 0.03, P + 0.87, 0.28, bx + 0.03, P + 0.875, 0.34))
   }
   return { yTop: roofY + rise, levels: Array.from({ length: F }, (_, k) => lvl(k)) }
 }
@@ -211,22 +380,27 @@ function roundEnd(B, { x0, out, F, lvl, G }) {
   const half = (r) => arcPts(x0, cz, r, -Math.PI / 2, Math.PI / 2, 18).map(([x, z]) => [x0 + out * (x - x0), z])
   for (let k = 0; k <= F; k++) {
     const y = lvl(k)
-    const disc = half(R)
+    const disc = half(R - 0.04)
     if (k === 0) {
       B.add('concrete', prism(disc, 0, y), { collide: true })
       B.add('parapet', wallPath(half(R - 0.09), 0.18, y, y + 0.9), { collide: true })
       continue
     }
     B.add('concrete', prism(disc, y - 0.25, y), { collide: true })
+    B.add('trim', prism(disc, y - 0.27, y - 0.25))
     const top = k === F ? y + 0.3 : y + 1.05
-    B.add('parapet', wallPath(half(R - 0.09), 0.18, y - 0.5, top), { collide: true })
+    B.add('parapet', wallPath(half(R - 0.09), 0.18, y - 0.45, top), { collide: true })
     B.add('parapet', wallPath(half(R - 0.06), 0.26, top - 0.08, top))
+    if (k < F) {
+      // small drainage weep pipe protruding from the curved balcony face
+      B.add('metal', new THREE.CylinderGeometry(0.02, 0.02, 0.14, 6).rotateZ(Math.PI / 2).translate(x0 + out * (R + 0.02), y + 0.06, cz))
+    }
   }
 }
 
 // Switchback stair inside the gallery's end bays; half-landings project beyond the end.
 function stair(B, { x0, out, F, FH, P, G, RUN, square, lvl }) {
-  const inw = -out, X = (d) => x0 + inw * d // d = distance inward from the end wall
+  const inw = -out, X = (d) => x0 + inw * d
   const half = G / 2
   const zO0 = half + 0.08, zO1 = G - 0.18, zI0 = 0.02, zI1 = half - 0.08
   const nSteps = 10, T = 0.2
@@ -252,11 +426,9 @@ function stair(B, { x0, out, F, FH, P, G, RUN, square, lvl }) {
   const halfDisc = (r) => arcPts(x0, half, r, -Math.PI / 2, Math.PI / 2, 18).map(([x, z]) => [x0 + out * (x - x0), z])
   for (let k = 0; k < F - 1; k++) {
     const y = lvl(k), ym = y + FH / 2, y2 = lvl(k + 1)
-    // A: outer lane, from the gallery out toward the end
     flight(y, ym, zO0, zO1, X(RUN), X(0))
-    sloped(X(RUN), X(0), y, ym, G - 0.18, G, 1.05, k === 0 ? ym + 0.2 : 0.5) // ground flight: solid wall to the ground
+    sloped(X(RUN), X(0), y, ym, G - 0.18, G, 1.05, k === 0 ? ym + 0.2 : 0.5)
     sloped(X(RUN), X(0), y, ym, half, half + 0.08, 1.0, 0.3)
-    // half landing
     if (square) {
       const xa = Math.min(x0, X(-1.4)), xb = Math.max(x0, X(-1.4))
       B.add('concrete', box(xa, ym - 0.3, -0.1, xb, ym, G + 0.1), { collide: true })
@@ -268,127 +440,222 @@ function stair(B, { x0, out, F, FH, P, G, RUN, square, lvl }) {
       B.add('parapet', wallPath(halfDisc(R + 0.02), 0.2, ym - 0.6, ym + 1.05), { collide: true })
       B.add('parapet', wallPath(halfDisc(R + 0.05), 0.28, ym + 0.97, ym + 1.05))
     }
-    if (k === 0) { // pier under the lowest half landing
+    if (k === 0) {
       B.add('render', box(Math.min(X(-0.55), X(-1.15)), 0, half - 0.35, Math.max(X(-0.55), X(-1.15)), ym - 0.35, half + 0.35), { collide: true })
     }
-    // B: inner lane, back along the wall up to the next gallery
     flight(ym, y2, zI0, zI1, X(0), X(RUN))
     sloped(X(0), X(RUN), ym, y2, half - 0.08, half, 1.0, 0.3)
   }
-  // top floor: close the void over the last outer flight
   const yt = lvl(F - 1)
   B.add('parapet', box(Math.min(X(RUN), X(RUN + 0.18)), yt - 0.3, half, Math.max(X(RUN), X(RUN + 0.18)), yt + 1.05, G), { collide: true })
 }
 
-// Stair tower standing in FRONT of the gallery (stare.png, photos 145456, 145430, 145543):
-// The signature curved semicircular half-landing drum projects OUTWARD in FRONT (+z) facing the walkway.
-// Flights connect the corridor opening to the curved front landing; central spine bears the building sign.
-function frontStair(B, { x, dir = -1, sign = 'B 508', F, FH, P, G, lvl }) {
-  const xc = x
-  const zc = G + 1.55 // center of curved landing drum along Z (in front of corridor)
-  const R = 1.55 // radius of curved landing drum projecting forward
-  const nSteps = 10, T = 0.22
-  const flightW = 1.30 // lane width
-  const x0 = xc - flightW - 0.25, x1 = xc + flightW + 0.25
+// Stair tower standing perpendicular in FRONT (+Z) of the gallery (photos fix.jpg, 145427, 145540, 145543):
+//  - Projects outward (+Z) by ~4.45 m from corridor edge z = G, centered at x = xc, width 2*R = 3.10 m.
+//  - Two straight flights run along Z on either side of a central yellow spine wall:
+//      * +x lane (xc+0.13 .. xc+1.37): climbs OUTWARD (-Z -> +Z) from Floor k (zStart) to Drum k (zDrum)
+//      * -x lane (xc-1.37 .. xc-0.13): climbs INWARD  (+Z -> -Z) from Drum k (zDrum) to Floor k+1 (zStart)
+//  - Smooth quarter-round parapet fillets curve 90 deg from the X corridor parapet into the Z stair parapets.
+//  - Cantilevered semicircular half-landing drums at ym = lvl(k)+FH/2 (k = 0,1,2) + Roof Drum 4 canopy with skylight cutout.
+//  - Ground level: vertical dark-grey blade pier under Drum 1, white drum fascia, stepped D-plinth, recessed dark-grey
+//    triangular infill under ground flight, and open ground-floor corridor behind the pier.
+function frontStair(B, { x: xc, sign = 'B 508', signFloor = 2, signSide = -1, F, FH, P, G, lvl }) {
+  const R = STAIR_R
+  const tPar = STAIR_PAR_T
+  const rFil = STAIR_FILLET
+  const spineH = 0.13 // half-thickness of yellow central spine wall (0.26 m thick)
+  const xWallCenter = R - tPar / 2 // 1.46 m from xc
+  const openHalf = xWallCenter + rFil // 2.11 m from xc
 
-  // Semicircular landing disc in plan (curving toward +z into the walkway)
-  const semiPts = arcPts(xc, zc, R, 0, Math.PI, 24)
-  const drumDisc = semiPts.concat([[xc - R, zc], [xc + R, zc]])
+  const zCorCenter = G - tPar / 2 // 2.51 m
+  const zStart = zCorCenter + rFil // 3.16 m (where curved fillets finish & stair flights begin)
+  const zDrum = zStart + 2.38 // 5.54 m (center of semicircular drums -> apex at 7.09 m)
+  const nSteps = 10, Twaist = 0.18
 
-  // Ground flight steps up from the walkway (+Z) onto the ground landing:
-  B.add('stairs', box(xc - 1.1, 0, zc + R, xc + 1.1, P * 0.5, zc + R + 0.35))
-  B.collider(hexa(
-    [[xc - 1.1, 0, zc + R + 0.9], [xc + 1.1, 0, zc + R + 0.9], [xc + 1.1, 0, zc + R], [xc - 1.1, 0, zc + R]],
-    [[xc - 1.1, 0.02, zc + R + 0.9], [xc + 1.1, 0.02, zc + R + 0.9], [xc + 1.1, P, zc + R], [xc - 1.1, P, zc + R]]
-  ))
+  // +x lane (outward), -x lane (inward)
+  const xa0 = xc + spineH, xa1 = xc + R - tPar
+  const xb0 = xc - R + tPar, xb1 = xc - spineH
 
-  // Under lowest drum (ground level): massive vertical concrete support pier (photo 145456)
-  B.add('render', box(xc - 0.45, 0, zc - 0.2, xc + 0.45, lvl(0) + FH / 2 - 0.35, zc + 0.45), { collide: true })
+  // Quarter-round fillet centerlines connecting corridor (z = zCorCenter) to stair side wall (x = xc ± xWallCenter)
+  const cxPos = xc + openHalf, czFil = zCorCenter + rFil
+  const cxNeg = xc - openHalf
+  const filPos = arcPts(cxPos, czFil, rFil, -Math.PI / 2, -Math.PI, 10) // (xc+openHalf, zCor) -> (xc+xWallCenter, zStart)
+  const filNeg = arcPts(cxNeg, czFil, rFil, -Math.PI / 2, 0, 10)        // (xc-openHalf, zCor) -> (xc-xWallCenter, zStart)
 
-  // Stair tower vertical sign plaque (photo 145543): blue enamel plaque with "B 508" or "B 509"
-  const signKey = sign.includes('508') ? 'towerSign508' : sign.includes('509') ? 'towerSign509' : 'towerSign510'
-  B.frame(xc, lvl(0) + FH / 2 + 0.4, zc + R + 0.03, 0, () => B.add(signKey, quad(0.52, 0.95)))
+  // Semicircular drum geometry (curving forward +Z from zDrum to zDrum+R)
+  const drumArc = arcPts(xc, zDrum, R - tPar / 2, 0, Math.PI, 24)
+  const drumDisc = arcPts(xc, zDrum, R - 0.045, 0, Math.PI, 24)
 
+  // Floor/ceiling apron polygon bridging corridor edge (z = G - tPar) to zStart inside the curved fillets
+  const filPosInner = arcPts(cxPos, czFil, rFil, -Math.PI / 2, -Math.PI, 10)
+  const filNegInner = arcPts(cxNeg, czFil, rFil, -Math.PI / 2, 0, 10)
+  const apronPts = [[xc + openHalf, G - tPar], ...filPosInner, ...filNegInner.slice().reverse(), [xc - openHalf, G - tPar]]
+
+  // Helper to build one sloped flight (treads, tile, waist slab, white soffit, fluorescent strip light, BVH ramp)
+  const buildFlight = (x0, x1, zA, yA, zB, yB) => {
+    const rise = (yB - yA) / nSteps, run = (zB - zA) / nSteps
+    for (let i = 0; i < nSteps; i++) {
+      const sz0 = zA + run * i, sz1 = zA + run * (i + 1)
+      const sy0 = yA + rise * i, sy1 = yA + rise * (i + 1)
+      B.add('stairs', box(x0, sy0 - 0.03, Math.min(sz0, sz1), x1, sy1, Math.max(sz0, sz1)))
+      B.add('corridorTile', box(x0 + 0.015, sy1 - 0.02, Math.min(sz0, sz1) + 0.01, x1 - 0.015, sy1, Math.max(sz0, sz1) - 0.01))
+    }
+    // Reinforced concrete waist slab
+    B.add('concrete', hexa(
+      [[x0, yA - Twaist - 0.04, zA], [x1, yA - Twaist - 0.04, zA], [x1, yB - rise - Twaist - 0.04, zB], [x0, yB - rise - Twaist - 0.04, zB]],
+      [[x0, yA - 0.04, zA], [x1, yA - 0.04, zA], [x1, yB - rise - 0.04, zB], [x0, yB - rise - 0.04, zB]]
+    ), { collide: true })
+    // White-painted soffit underneath waist slab
+    B.add('trim', hexa(
+      [[x0, yA - Twaist - 0.08, zA], [x1, yA - Twaist - 0.08, zA], [x1, yB - rise - Twaist - 0.08, zB], [x0, yB - rise - Twaist - 0.08, zB]],
+      [[x0, yA - Twaist - 0.04, zA], [x1, yA - Twaist - 0.04, zA], [x1, yB - rise - Twaist - 0.04, zB], [x0, yB - rise - Twaist - 0.04, zB]]
+    ))
+    // Tilted industrial fluorescent strip light flush with angled soffit
+    slopedFixture(B, (x0 + x1) / 2, zA, yA - Twaist - 0.08, zB, yB - rise - Twaist - 0.08)
+    // Smooth BVH ramp collider
+    B.collider(hexa(
+      [[x0, yA - 0.22, zA], [x1, yA - 0.22, zA], [x1, yB - 0.22, zB], [x0, yB - 0.22, zB]],
+      [[x0, yA, zA], [x1, yA, zA], [x1, yB, zB], [x0, yB, zB]]
+    ))
+  }
+
+  // Helper for sloped parapet wall + capping arris
+  const slopedParapet = (x0, x1, zA, yA, zB, yB, downA = 0.45, downB = 0.45, topH = 1.05) => {
+    B.add('parapet', hexa(
+      [[x0, yA - downA, zA], [x1, yA - downA, zA], [x1, yB - downB, zB], [x0, yB - downB, zB]],
+      [[x0, yA + topH, zA], [x1, yA + topH, zA], [x1, yB + topH, zB], [x0, yB + topH, zB]]
+    ), { collide: true })
+    B.add('parapet', hexa(
+      [[x0 - 0.03, yA + topH - 0.08, zA], [x1 + 0.03, yA + topH - 0.08, zA], [x1 + 0.03, yB + topH - 0.08, zB], [x0 - 0.03, yB + topH - 0.08, zB]],
+      [[x0 - 0.03, yA + topH + 0.01, zA], [x1 + 0.03, yA + topH + 0.01, zA], [x1 + 0.03, yB + topH + 0.01, zB], [x0 - 0.03, yB + topH + 0.01, zB]]
+    ))
+  }
+
+  // -------------------------------------------------------- Ground plinth, blade pier & central spine wall
+  const plinthPts = [...arcPts(xc, zDrum, R + 0.35, 0, Math.PI, 24), [xc - R - 0.35, G + 0.15], [xc + R + 0.35, G + 0.15]]
+  B.add('concrete', prism(plinthPts, 0, 0.15), { collide: true })
+  const plinthCap = [...arcPts(xc, zDrum, R + 0.10, 0, Math.PI, 24), [xc - R - 0.10, zDrum - 0.65], [xc + R + 0.10, zDrum - 0.65]]
+  B.add('concrete', prism(plinthCap, 0.15, 0.22), { collide: true })
+
+  // Entrance concrete pad & steps at z = G..zStart (open entry on -x side under Flight B; +x holds ground flight)
+  B.add('concrete', box(xc - openHalf, 0, G - 0.18, xc + openHalf, P, zStart), { collide: true })
+  B.add('corridorTile', box(xc - openHalf + 0.05, P - 0.02, G - 0.15, xc + openHalf - 0.05, P, zStart - 0.04))
+  addGroundSteps(B, xc - openHalf + 0.06, xc - spineH, P, zStart - 0.04, 0.42, 2)
+
+  // Massive vertical dark-grey blade pier under Drum 1 (photos fix.jpg, 145427)
+  const yDrum1 = lvl(0) + FH / 2
+  B.add('dado', box(xc - 0.17, 0.15, zDrum - 0.65, xc + 0.17, yDrum1 - 0.36, zDrum + 0.55), { collide: true })
+  // White fascia beam capping the blade pier beneath Drum 1's straight edge (photo fix.jpg)
+  B.add('trim', box(xc - R + 0.02, yDrum1 - 0.38, zDrum - 0.12, xc + R - 0.02, yDrum1 - 0.22, zDrum + 0.12))
+
+  // Central yellow spine wall between +x and -x flights (runs from zStart to zDrum, full height)
+  const yRoof = lvl(F)
+  B.add('wall', box(xc - spineH, P, zStart, xc + spineH, yRoof - 0.30, zDrum), { collide: true })
+  B.add('dado', box(xc - spineH - 0.01, 0.15, zStart, xc + spineH + 0.01, P + 1.05, zDrum))
+
+  // Dark-grey triangular solid wedge wall closing the underside of Ground -> Drum 1 (+x flight) (photo 113657)
+  B.add('dado', hexa(
+    [[xa0, 0.15, zStart], [xa1, 0.15, zStart], [xa1, 0.15, zDrum], [xa0, 0.15, zDrum]],
+    [[xa0, P - 0.12, zStart], [xa1, P - 0.12, zStart], [xa1, yDrum1 - 0.26, zDrum], [xa0, yDrum1 - 0.26, zDrum]]
+  ), { collide: true })
+
+  // -------------------------------------------------------- Stacked Levels k = 0 .. F - 1
   for (let k = 0; k < F; k++) {
     const y = lvl(k), ym = y + FH / 2, y2 = lvl(k + 1)
 
-    // 1. Floor landing extending out from corridor opening (from z = G - 0.2 to z = G + 0.55)
-    B.add('concrete', box(x0, k === 0 ? 0 : y - 0.28, G - 0.2, x1, y, G + 0.55), { collide: true })
-    B.add('corridorTile', box(x0, y - 0.02, G - 0.15, x1, y, G + 0.55))
-    // Side parapets closing the floor landing sides
+    // Upper floor corridor transition aprons & curved parapet fillets
     if (k > 0) {
-      B.add('parapet', box(x0 - 0.18, y - 0.45, G, x0, y + 1.05, G + 0.55), { collide: true })
-      B.add('parapet', box(x1, y - 0.45, G, x1 + 0.18, y + 1.05, G + 0.55), { collide: true })
+      B.add('concrete', prism(apronPts, y - 0.25, y), { collide: true })
+      B.add('corridorTile', prism(apronPts, y - 0.02, y))
+      B.add('trim', prism(apronPts, y - 0.27, y - 0.25))
+
+      // +x fillet (connected to Flight A on k < F-1, or closed at top floor k = F-1)
+      B.add('parapet', wallPath(filPos, tPar, y - 0.45, y + 1.05), { collide: true })
+      B.add('parapet', wallPath(filPos, 0.25, y + 0.97, y + 1.05))
+      // -x fillet (receives Flight B from Drum k-1)
+      B.add('parapet', wallPath(filNeg, tPar, y - 0.45, y + 1.05), { collide: true })
+      B.add('parapet', wallPath(filNeg, 0.25, y + 0.97, y + 1.05))
+
+      // Blue enamel building plaque ('B 508' / 'B 509') mounted on the curved fillet (photos 145543, fix.jpg)
+      if (k === signFloor) {
+        const signKey = sign.includes('508') ? 'towerSign508' : sign.includes('509') ? 'towerSign509' : 'towerSign510'
+        const cxS = signSide > 0 ? cxPos : cxNeg
+        const dirX = signSide > 0 ? -1 : 1
+        const sx = cxS + dirX * (rFil - tPar / 2 - 0.015) * Math.SQRT1_2
+        const sz = czFil - (rFil - tPar / 2 - 0.015) * Math.SQRT1_2
+        B.frame(sx, y + 0.42, sz, signSide > 0 ? Math.PI / 4 : -Math.PI / 4, () => B.add(signKey, quad(0.42, 0.74)))
+      }
     }
 
     if (k === F - 1) {
-      // Top floor: close outer edge with parapet
-      B.add('parapet', box(x0, y - 0.45, G + 0.40, x1, y + 1.05, G + 0.55), { collide: true })
+      // Top open floor (Floor 3): close off the +x bay where no flight rises above Floor 3 (photo 145427)
+      B.add('parapet', box(xc - spineH, y - 0.45, zStart - tPar, xc + R, y + 1.05, zStart), { collide: true })
+      B.add('parapet', box(xc - spineH, y + 0.97, zStart - tPar - 0.04, xc + R + 0.04, y + 1.05, zStart + 0.04))
       break
     }
 
-    // 2. The Curved Half-Landing Drum at height ym (projecting forward to +Z)
-    B.add('concrete', prism(drumDisc, ym - 0.35, ym), { collide: true })
+    // Semicircular cantilevered half-landing drum at height ym
+    B.add('concrete', prism(drumDisc, ym - 0.25, ym), { collide: true })
     B.add('corridorTile', prism(drumDisc, ym - 0.02, ym))
-    // Tall curved parapet wall on the front (+z) of the drum
-    B.add('parapet', wallPath(arcPts(xc, zc, R - 0.08, 0, Math.PI, 24), 0.22, ym - 0.6, ym + 1.05), { collide: true })
-    B.add('parapet', wallPath(arcPts(xc, zc, R - 0.05, 0, Math.PI, 24), 0.30, ym + 0.98, ym + 1.07))
-    // White-painted fascia/trim along the curved underside
-    B.add('trim', prism(semiPts.concat([[xc - R, zc], [xc + R, zc]]), ym - 0.42, ym - 0.35))
+    B.add('trim', prism(drumDisc, ym - 0.34, ym - 0.25))
+    // Crisp transverse white beam along drum diameter z = zDrum (photos fix.jpg, 145543)
+    B.add('trim', box(xc - R + 0.02, ym - 0.38, zDrum - 0.09, xc + R - 0.02, ym - 0.24, zDrum + 0.09))
+    // Curved roughcast parapet & coping lip
+    B.add('parapet', wallPath(drumArc, tPar, ym - 0.45, ym + 1.05), { collide: true })
+    B.add('parapet', wallPath(drumArc, 0.26, ym + 0.97, ym + 1.06))
+    // Drainage weep pipe protruding from the curved drum face
+    const pTh = Math.PI * 0.5 + (signSide > 0 ? -0.22 : 0.22)
+    B.add('metal', new THREE.CylinderGeometry(0.022, 0.022, 0.18, 6).rotateX(Math.PI / 2).translate(
+      xc + (R + 0.03) * Math.cos(pTh), ym + 0.08, zDrum + (R + 0.03) * Math.sin(pTh)
+    ))
 
-    // 3. Central structural spine/wall between the two flights
-    B.add('render', box(xc - 0.12, ym - 0.35, G + 0.45, xc + 0.12, y2 + 1.0, zc), { collide: true })
+    // Flight A (+x lane): climbs OUTWARD from (zStart, y) to (zDrum, ym)
+    buildFlight(xa0, xa1, zStart, y, zDrum, ym)
+    slopedParapet(xa1, xc + R, zStart, y, zDrum, ym, k === 0 ? y - 0.16 : 0.45, 0.45, 1.05)
+    // Hardwood handrail along spine wall side of Flight A
+    B.add('wood', hexa(
+      [[xa0 - 0.02, y + 0.88, zStart], [xa0 + 0.04, y + 0.88, zStart], [xa0 + 0.04, ym + 0.88, zDrum], [xa0 - 0.02, ym + 0.88, zDrum]],
+      [[xa0 - 0.02, y + 0.94, zStart], [xa0 + 0.04, y + 0.94, zStart], [xa0 + 0.04, ym + 0.94, zDrum], [xa0 - 0.02, ym + 0.94, zDrum]]
+    ))
 
-    // 4. Flight A (right lane, x in [xc + 0.12, xc + 0.12 + flightW]):
-    // Runs from z = G + 0.45 to z = zc, climbing from y to ym
-    const xa0 = xc + 0.12, xa1 = xa0 + flightW
-    const za0 = G + 0.45, za1 = zc
-    const riseA = (ym - y) / nSteps, runA = (za1 - za0) / nSteps
-    for (let i = 0; i < nSteps; i++) {
-      const zStep0 = za0 + runA * i, zStep1 = za0 + runA * (i + 1)
-      const yStep0 = y + riseA * i, yStep1 = y + riseA * (i + 1)
-      B.add('stairs', box(xa0, yStep0 - 0.02, zStep0, xa1, yStep1, zStep1))
-      B.add('corridorTile', box(xa0 + 0.02, yStep1 - 0.02, zStep0, xa1 - 0.02, yStep1, zStep1))
-    }
-    // Under-flight concrete soffit slab
-    B.add('concrete', hexa(
-      [[xa0, y - T - 0.05, za0], [xa1, y - T - 0.05, za0], [xa1, ym - T - riseA, za1], [xa0, ym - T - riseA, za1]],
-      [[xa0, y - 0.05, za0], [xa1, y - 0.05, za0], [xa1, ym - riseA, za1], [xa0, ym - riseA, za1]]
+    // Flight B (-x lane): climbs INWARD from (zDrum, ym) to (zStart, y2)
+    buildFlight(xb0, xb1, zDrum, ym, zStart, y2)
+    slopedParapet(xc - R, xb0, zDrum, ym, zStart, y2, 0.45, 0.45, 1.05)
+    B.add('wood', hexa(
+      [[xb1 - 0.04, ym + 0.88, zDrum], [xb1 + 0.02, ym + 0.88, zDrum], [xb1 + 0.02, y2 + 0.88, zStart], [xb1 - 0.04, y2 + 0.88, zStart]],
+      [[xb1 - 0.04, ym + 0.94, zDrum], [xb1 + 0.02, ym + 0.94, zDrum], [xb1 + 0.02, y2 + 0.94, zStart], [xb1 - 0.04, y2 + 0.94, zStart]]
     ))
-    B.collider(hexa(
-      [[xa0, y - 0.2, za0], [xa1, y - 0.2, za0], [xa1, ym - 0.2, za1], [xa0, ym - 0.2, za1]],
-      [[xa0, y, za0], [xa1, y, za0], [xa1, ym, za1], [xa0, ym, za1]]
-    ))
-    // Outer sloping parapet on Flight A
-    B.add('parapet', hexa(
-      [[xa1, y - 0.45, za0], [xa1 + 0.18, y - 0.45, za0], [xa1 + 0.18, ym - 0.45, za1], [xa1, ym - 0.45, za1]],
-      [[xa1, y + 1.05, za0], [xa1 + 0.18, y + 1.05, za0], [xa1 + 0.18, ym + 1.05, za1], [xa1, ym + 1.05, za1]]
-    ), { collide: true })
+  }
 
-    // 5. Flight B (left lane, x in [xc - 0.12 - flightW, xc - 0.12]):
-    // Runs from z = zc back to z = G + 0.45, climbing from ym to y2
-    const xb0 = xc - 0.12 - flightW, xb1 = xc - 0.12
-    const zb0 = zc, zb1 = G + 0.45
-    const riseB = (y2 - ym) / nSteps, runB = (zb1 - zb0) / nSteps
-    for (let i = 0; i < nSteps; i++) {
-      const zStep0 = zb0 + runB * i, zStep1 = zb0 + runB * (i + 1)
-      const yStep0 = ym + riseB * i, yStep1 = ym + riseB * (i + 1)
-      B.add('stairs', box(xb0, yStep0 - 0.02, Math.min(zStep0, zStep1), xb1, yStep1, Math.max(zStep0, zStep1)))
-      B.add('corridorTile', box(xb0 + 0.02, yStep1 - 0.02, Math.min(zStep0, zStep1), xb1 - 0.02, yStep1, Math.max(zStep0, zStep1)))
-    }
-    // Under-flight concrete soffit slab
-    B.add('concrete', hexa(
-      [[xb0, ym - T - 0.05, zb0], [xb1, ym - T - 0.05, zb0], [xb1, y2 - T - riseB, zb1], [xb0, y2 - T - riseB, zb1]],
-      [[xb0, ym - 0.05, zb0], [xb1, ym - 0.05, zb0], [xb1, y2 - riseB, zb1], [xb0, y2 - riseB, zb1]]
-    ))
-    B.collider(hexa(
-      [[xb0, ym - 0.2, zb0], [xb1, ym - 0.2, zb0], [xb1, y2 - 0.2, zb1], [xb0, y2 - 0.2, zb1]],
-      [[xb0, ym, zb0], [xb1, ym, zb0], [xb1, y2, zb1], [xb0, y2, zb1]]
-    ))
-    // Outer sloping parapet on Flight B
-    B.add('parapet', hexa(
-      [[xb0 - 0.18, ym - 0.45, zb0], [xb0, ym - 0.45, zb0], [xb0, y2 - 0.45, zb1], [xb0 - 0.18, y2 - 0.45, zb1]],
-      [[xb0 - 0.18, ym + 1.05, zb0], [xb0, ym + 1.05, zb0], [xb0, y2 + 1.05, zb1], [xb0 - 0.18, y2 + 1.05, zb1]]
-    ), { collide: true })
+  // -------------------------------------------------------- Roof Canopy Drum 4 (with rectangular skylight cutout)
+  const holePts = [[xc - 0.40, zDrum + 0.34], [xc + 0.40, zDrum + 0.34], [xc + 0.40, zDrum + 0.98], [xc - 0.40, zDrum + 0.98]].reverse()
+  // Rectangular apron roof from G - tPar to zDrum
+  const roofApronPts = [
+    [xc + openHalf, G - tPar],
+    ...filPosInner,
+    [xc + R, zDrum],
+    [xc - R, zDrum],
+    ...filNegInner.slice().reverse(),
+    [xc - openHalf, G - tPar],
+  ]
+  B.add('concrete', prism(roofApronPts, yRoof - 0.25, yRoof), { collide: true })
+  B.add('trim', prism(roofApronPts, yRoof - 0.31, yRoof - 0.25))
+  // Roof semicircular canopy with rectangular skylight opening
+  B.add('concrete', prism(drumDisc, yRoof - 0.25, yRoof, [holePts]), { collide: true })
+  B.add('trim', prism(drumDisc, yRoof - 0.31, yRoof - 0.25, [holePts]))
+  // Trim rim inside the skylight hatch
+  B.add('parapet', box(xc - 0.42, yRoof - 0.31, zDrum + 0.32, xc + 0.42, yRoof + 0.04, zDrum + 0.36))
+  B.add('parapet', box(xc - 0.42, yRoof - 0.31, zDrum + 0.96, xc + 0.42, yRoof + 0.04, zDrum + 1.00))
+  B.add('parapet', box(xc - 0.44, yRoof - 0.31, zDrum + 0.36, xc - 0.38, yRoof + 0.04, zDrum + 0.96))
+  B.add('parapet', box(xc + 0.38, yRoof - 0.31, zDrum + 0.36, xc + 0.44, yRoof + 0.04, zDrum + 0.96))
+  // Continuous roof parapet rim: fillets -> side edges -> Drum 4 arc
+  const roofPath = [...filPos, [xc + xWallCenter, zDrum], ...drumArc.slice(1, -1), [xc - xWallCenter, zDrum], ...filNeg.slice().reverse()]
+  B.add('parapet', wallPath(roofPath, tPar, yRoof - 0.45, yRoof + 0.32))
+  B.add('parapet', wallPath(roofPath, 0.25, yRoof + 0.24, yRoof + 0.33))
+  // Fluorescent strip lights on underside of roof canopy
+  for (const fx of [(xa0 + xa1) / 2, (xb0 + xb1) / 2]) {
+    const fz = (zStart + zDrum) / 2
+    B.add('fixture', box(fx - 0.08, yRoof - 0.36, fz - 0.55, fx + 0.08, yRoof - 0.31, fz + 0.55))
+    B.add('fixtureSlot', box(fx - 0.032, yRoof - 0.365, fz - 0.48, fx + 0.032, yRoof - 0.36, fz + 0.48))
   }
 }

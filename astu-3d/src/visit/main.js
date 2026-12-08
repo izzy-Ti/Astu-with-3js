@@ -66,7 +66,8 @@ const materials = {
   corridorTile: mat({ tex: T.corridorTileTex(), rep: 1 / 2, roughness: 0.85 }),
   towerSign508: mat({ tex: T.towerSignTex('B 508'), roughness: 0.4, noShadow: true }),
   towerSign509: mat({ tex: T.towerSignTex('B 509'), roughness: 0.4, noShadow: true }),
-  towerSign510: mat({ tex: T.towerSignTex('B 510'), roughness: 0.4, noShadow: true }),
+  towerSign510: mat({ tex: T.plateTex('B 510', 'BLOCK'), roughness: 0.4, noShadow: true }),
+  cornerSign508: mat({ tex: T.cornerSignTex('B 508'), roughness: 0.4, noShadow: true }),
   windowGrille: mat({ tex: T.windowGrilleTex(), roughness: 0.3, metalness: 0.4, noShadow: true }),
   bucketRed: mat({ color: 0xcc2918, roughness: 0.5 }),
   doorHandle: mat({ color: 0xdcd8ce, roughness: 0.25, metalness: 0.75, noShadow: true }),
@@ -329,11 +330,11 @@ function toggleFullscreen() { document.fullscreenElement ? document.exitFullscre
 // ------------------------------------------------------------------ HUD
 const TP = {
   court: { label: 'Walkway', sub: 'West entrance', icon: 'path', go: () => placePlayer(START.x, 0.1, START.z, START.yaw) },
-  stair: { label: 'Stair tower', sub: 'North block', icon: 'stairs', go: () => placePlayer(15, 0.1, 0.6, 0.95) },
+  stair: { label: 'Stair tower', sub: 'Blocks 508 / 509', icon: 'stairs', go: () => placePlayer(11.5, 0.1, 0.2, 1.35) },
   gal: { label: 'Top corridor', sub: '3rd floor', icon: 'layers', go: () => placePlayer(-10, 0.45 + 3 * 3.4 + 0.05, -7, -Math.PI / 2) },
   cafe: { label: 'Café', sub: 'East side', icon: 'coffee', go: () => placePlayer(27.5, 0.1, 0.4, -2.3) },
-  b510: { label: 'Block 510', sub: 'Inner court', icon: 'building', go: () => placePlayer(-46.5, 0.1, 0, Math.PI / 2) },
-  stone: { label: 'Stone ends', sub: 'Round balconies', icon: 'wall', go: () => placePlayer(-37, 0.1, 5.5, -1.78) },
+  b510: { label: 'Block 510', sub: 'Inner court', icon: 'building', go: () => placePlayer(-33, 0.1, 0, Math.PI / 2) },
+  stone: { label: 'Stone ends', sub: 'Round balconies', icon: 'wall', go: () => placePlayer(-30, 0.1, 5.5, -1.78) },
 }
 $('#hud').innerHTML = `
   <header>
