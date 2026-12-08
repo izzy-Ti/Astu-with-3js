@@ -46,7 +46,10 @@ function addDoorBay(B, put, dx, y, { dw = 1.28, dh = 2.85, plate = true, bucket 
   B.add('doorHandle', box(dx + dw - 0.28, y + 1.02, 0.046, dx + dw - 0.16, y + 1.05, 0.07))
   put('window', quad(dw, dh - 2.13), dx + dw / 2, y + 2.10 + (dh - 2.10) / 2, 0.04)
   if (plate) put('plate', quad(0.28, 0.18), dx + dw + 0.22, y + 1.78, 0.052)
-  if (bucket) B.add('bucketRed', new THREE.CylinderGeometry(0.11, 0.08, 0.25, 8).translate(dx - 0.22, y + 0.125, 0.22))
+  if (bucket) {
+    const bx = bucket === 'right' ? dx + dw + 0.18 : dx - 0.22
+    B.add('bucketRed', new THREE.CylinderGeometry(0.11, 0.08, 0.25, 8).translate(bx, y + 0.125, 0.22))
+  }
 }
 
 // Helper for ground-level concrete access steps spanning [xA, xB] at the corridor edge z = G
@@ -131,6 +134,19 @@ export function galleryBlock(B, o) {
   const winCyOff = tallWindows ? 2.08 : 2.42
   const sillY = winCyOff - winH / 2 - 0.03
 
+  const frontDoorSpecs = front.flatMap((f) => {
+    if (f.sinks) return [
+      { dx: f.x - stairOpenHalf - 0.98, dw: 0.88, plate: true },
+      { dx: f.x + stairOpenHalf + 0.10, dw: 1.04, plate: true },
+    ]
+    if (f.hasRack) return [
+      { dx: f.x + stairOpenHalf - 0.15, dw: 1.28, plate: true, bucket: 'right' },
+      { dx: f.x + stairOpenHalf + 4.80, dw: 1.28, plate: true },
+      { dx: f.x - stairOpenHalf - 1.35, dw: 1.04, plate: true },
+    ]
+    return [{ dx: f.x - stairOpenHalf - 1.55, dw: 1.28, plate: true }]
+  })
+
   for (let k = 0; k < F; k++) {
     const y = lvl(k)
     for (let i = 0; i < nb; i++) {
@@ -144,28 +160,37 @@ export function galleryBlock(B, o) {
         continue
       }
       const inStairOpening = front.some((f) => Math.abs(xc - f.x) < 2.2)
-      const inCustomGroundBay = k === 0 && front.some((f) => xc >= f.x - (f.sinks ? 7.2 : 4.6) && xc <= f.x + (f.hasRack ? 6.6 : 4.6))
+      const inCustomGroundBay = k === 0 && front.some((f) => xc >= f.x - (f.sinks ? 6.2 : 3.2) && xc <= f.x + (f.hasRack ? 6.8 : 5.6))
       const door = i >= 2 && i <= nb - 2 && !inStairOpening && !inCustomGroundBay && (i % 3 === 1 || (k === 0 && i % 4 === 3))
       if (door) {
-        addDoorBay(B, put, x0 + 0.85, y, { bucket: k === 0 && !col })
-        const ww = bw - 2.0
-        win(ww, winH, x0 + 1.75 + ww / 2, y + winCyOff, 0.05, false, i, k, tallWindows)
-        B.add('curb', box(x0 + 1.75, y + sillY, 0.01, x0 + 1.75 + ww, y + sillY + 0.06, 0.065))
-        if (k === 0 && posters && i % 2 === 1 && ww > 1.5 && !inCustomGroundBay) {
-          put('poster', quad(1.9, 1.33), x0 + 1.75 + ww / 2, y + 1.22, 0.06)
+        addDoorBay(B, put, x0 + 0.85, y)
+        const wx0 = x0 + 2.25, ww = Math.max(0.6, x0 + bw - 0.25 - wx0)
+        win(ww, winH, wx0 + ww / 2, y + winCyOff, 0.05, false, i, k, tallWindows)
+        B.add('curb', box(wx0, y + sillY, 0.01, wx0 + ww, y + sillY + 0.06, 0.065))
+        if (k === 0 && posters && i % 2 === 1 && ww > 1.3 && !front.some((f) => xc >= f.x - 9.0 && xc <= f.x + 8.5)) {
+          put('poster', quad(Math.min(1.85, ww - 0.1), 1.33), wx0 + ww / 2, y + 1.22, 0.06)
         }
       } else {
-        const ww = bw - 0.5
-        win(ww, winH, xc, y + winCyOff, 0.05, false, i, k, tallWindows)
-        B.add('curb', box(xc - ww / 2, y + sillY, 0.01, xc + ww / 2, y + sillY + 0.06, 0.065))
-        if (col && tallWindows) {
-          for (let bx = xc - ww / 2 + 0.14; bx < xc + ww / 2 - 0.06; bx += 0.22) {
-            B.add('post', box(bx - 0.014, y + sillY + 0.04, 0.045, bx + 0.014, y + winCyOff + winH / 2, 0.07))
+        let segs = [[x0 + 0.25, x0 + bw - 0.25]]
+        if (k === 0) {
+          for (const d of frontDoorSpecs) {
+            const d0 = d.dx - 0.08, d1 = d.dx + d.dw + 0.08
+            segs = segs.flatMap(([a, b]) => (d1 <= a || d0 >= b ? [[a, b]] : [[a, d0], [d1, b]].filter(([u, v]) => v - u > 0.35)))
           }
         }
-        // upper-floor terracotta board panel under window (photos 113643, fix.jpg, 145543)
-        if (!col && k === 1 && hash(i + 9, k) < 0.22 && !front.some((f) => Math.abs(xc - f.x) < 1.8)) {
-          put('panel', quad(ww * 0.58, 0.44), xc - ww * 0.1, y + 1.74, 0.05)
+        for (const [a, b] of segs) {
+          const ww = b - a, wxc = (a + b) / 2
+          win(ww, winH, wxc, y + winCyOff, 0.05, false, i, k, tallWindows)
+          B.add('curb', box(a, y + sillY, 0.01, b, y + sillY + 0.06, 0.065))
+          if (col && tallWindows) {
+            for (let bx = a + 0.14; bx < b - 0.06; bx += 0.22) {
+              B.add('post', box(bx - 0.014, y + sillY + 0.04, 0.045, bx + 0.014, y + winCyOff + winH / 2, 0.07))
+            }
+          }
+          // upper-floor terracotta board panel under window (photos 113643, fix.jpg, 145543)
+          if (!col && k === 1 && hash(i + 9, k) < 0.22 && !front.some((f) => Math.abs(wxc - f.x) < 1.8)) {
+            put('panel', quad(ww * 0.58, 0.44), wxc - ww * 0.1, y + 1.74, 0.05)
+          }
         }
       }
       // back side: classroom windows
@@ -258,9 +283,10 @@ export function galleryBlock(B, o) {
   {
     const gapZones = gaps.map((g) => [g * len - 1.1, g * len + 1.1])
     for (const f of front) {
-      // Keep the front stair entry open (plus wider opening for sinks/poster steps on the -x side if sinks)
-      const extraNeg = f.sinks ? 5.2 : (f.hasRack ? 3.2 : 0.4)
-      gapZones.push([f.x - stairOpenHalf - extraNeg, f.x + stairOpenHalf + 0.35])
+      // Open only the stair entrance plus 1 compact adjacent entry bay per real site photos
+      const gNeg = f.sinks ? stairOpenHalf + 3.65 : stairOpenHalf
+      const gPos = f.sinks ? stairOpenHalf + 2.85 : (f.hasRack ? stairOpenHalf + 3.65 : stairOpenHalf + 0.35)
+      gapZones.push([f.x - gNeg, f.x + gPos])
     }
     if (col && stepSet.size) {
       for (const bi of stepSet) {
@@ -312,42 +338,40 @@ export function galleryBlock(B, o) {
 
   // ---------------------------------------------------------------- ends & front stairs
   const sinks = []
+  for (const d of frontDoorSpecs) addDoorBay(B, put, d.dx, P, d)
   for (const f of front) {
     frontStair(B, { ...f, F, FH, P, G, lvl })
-    // Doors, posters, steps, and sinks flanking the stair along z = 0 (photos 113643, fix.jpg, 145543, 145547)
     if (f.sinks) {
-      // B 508 (south block): on -x (EAST) side of stair -> timber door, twin pedestal sinks, ASTU poster, 3 wide steps, manhole
-      const xDoor = f.x - stairOpenHalf - 0.8
-      const xSink = f.x - stairOpenHalf - 2.35
-      const xPoster = f.x - stairOpenHalf - 4.15
-      const xFarDoor = f.x - stairOpenHalf - 5.95
-      addDoorBay(B, put, xDoor - 0.64, P, { plate: true })
+      // B 508 (south block, photos 145456, 145459, 113643):
+      // East bay (-x): narrow tan door beside stairwell, twin sinks, ASTU poster, compact 2-step entry & manhole apron
+      const xSink = f.x - stairOpenHalf - 1.56
+      const xPoster = f.x - stairOpenHalf - 2.78
       sinks.push(xSink)
-      put('poster', quad(1.9, 1.33), xPoster, P + 1.24, 0.055)
-      addDoorBay(B, put, xFarDoor - 0.64, P, { plate: true })
-      // 3 wide concrete steps in front of the poster bay (photo fix.jpg)
-      addGroundSteps(B, xPoster - 1.25, xPoster + 1.25, P, G, 0.90, 3)
-      // Raised square concrete utility/manhole cover in front of sinks (photo fix.jpg)
-      B.add('concrete', box(xSink - 0.48, 0, G + 0.45, xSink + 0.48, 0.22, G + 1.35), { collide: true })
-      B.add('curb', box(xSink - 0.40, 0.21, G + 0.53, xSink + 0.40, 0.24, G + 1.27))
+      put('poster', quad(1.60, 1.15), xPoster, P + 1.20, 0.055)
+      addGroundSteps(B, f.x - stairOpenHalf - 3.65, xSink - 0.35, P, G, 0.68, 2)
+      // Flat plinth-height concrete apron + raised square manhole box bridging poster steps to stair plinth (photos 145456, 145459)
+      B.add('concrete', box(xSink - 0.35, 0, G - 0.10, f.x - stairOpenHalf + 0.15, 0.15, G + 1.05), { collide: true })
+      B.add('concrete', box(xSink - 0.30, 0.14, G + 0.12, xSink + 0.62, 0.25, G + 0.94), { collide: true })
+      B.add('curb', box(xSink - 0.22, 0.24, G + 0.20, xSink + 0.54, 0.27, G + 0.86))
+      // West bay (+x, photo 113643): ASTU poster + sloped concrete entry ramp right beside Ground Flight A
+      const xOppPoster = f.x + stairOpenHalf + 1.98
+      put('poster', quad(1.55, 1.15), xOppPoster, P + 1.20, 0.055)
+      B.add('concrete', hexa(
+        [[xOppPoster - 0.80, 0, G + 1.95], [xOppPoster + 0.78, 0, G + 1.95], [xOppPoster + 0.78, 0, G - 0.05], [xOppPoster - 0.80, 0, G - 0.05]],
+        [[xOppPoster - 0.80, 0.06, G + 1.95], [xOppPoster + 0.78, 0.06, G + 1.95], [xOppPoster + 0.78, P, G - 0.05], [xOppPoster - 0.80, P, G - 0.05]]
+      ), { collide: true })
     } else if (f.hasRack) {
-      // B 509 (north block): on +x (EAST) side of stair -> open door + red bucket, ASTU poster, AC rack, Computer Lab door
-      const xDoor = f.x + stairOpenHalf + 0.85
-      const xPoster = f.x + stairOpenHalf + 2.75
-      const xLabDoor = f.x + stairOpenHalf + 4.95
-      addDoorBay(B, put, xDoor - 0.64, P, { plate: true, bucket: true })
-      put('poster', quad(1.9, 1.33), xPoster, P + 1.24, 0.055)
-      addGroundSteps(B, xDoor - 0.6, xPoster + 0.9, P, G, 0.90, 2)
-      // Black steel wall bracket left of Computer Lab door (photo 145547)
-      B.add('post', box(xLabDoor - 1.15, P + 1.60, 0.04, xLabDoor - 0.50, P + 2.05, 0.28))
-      addDoorBay(B, put, xLabDoor - 0.64, P, { plate: true })
+      // B 509 (north block, photos 145542, 145547):
+      // East bay (+x): open door + red bucket, ASTU poster, steps, then parapet resumes enclosing black AC rack & Computer Lab door
+      const xPoster = f.x + stairOpenHalf + 2.48
+      put('poster', quad(1.65, 1.18), xPoster, P + 1.20, 0.055)
+      addGroundSteps(B, f.x + 1.95, f.x + stairOpenHalf + 3.60, P, G, 0.68, 2)
+      const xLabDoor = f.x + stairOpenHalf + 5.44
+      B.add('post', box(xLabDoor - 1.38, P + 1.60, 0.04, xLabDoor - 0.74, P + 2.05, 0.28))
+    } else {
+      const oppDir = -1
+      put('poster', quad(1.65, 1.18), f.x + oppDir * (stairOpenHalf + 2.8), P + 1.20, 0.055)
     }
-    // Also add poster + door on the opposite (-sinks / -hasRack) side of the stair (photo 113643)
-    const oppDir = f.sinks ? 1 : -1
-    const xOppDoor = f.x + oppDir * (stairOpenHalf + 1.0)
-    const xOppPoster = f.x + oppDir * (stairOpenHalf + 2.8)
-    addDoorBay(B, put, xOppDoor - 0.64, P, { plate: true })
-    put('poster', quad(1.9, 1.33), xOppPoster, P + 1.24, 0.055)
   }
 
   for (const [which, kind] of [['start', start], ['end', end]]) {
@@ -364,7 +388,7 @@ export function galleryBlock(B, o) {
     }
   }
   // twin pedestal ceramic wash-basins on the ground-floor walkway next to stair (photos 145456, fix.jpg)
-  for (const sx of sinks) for (const dx of [-0.35, 0.35]) {
+  for (const sx of sinks) for (const dx of [-0.28, 0.28]) {
     const bx = sx + dx
     B.add('ceramic', new THREE.CylinderGeometry(0.07, 0.11, 0.76, 12).translate(bx, P + 0.38, 0.38))
     B.add('ceramic', box(bx - 0.26, P + 0.74, 0.06, bx + 0.26, P + 0.88, 0.52))
@@ -537,10 +561,14 @@ function frontStair(B, { x: xc, sign = 'B 508', signFloor = 2, signSide = -1, F,
   const plinthCap = [...arcPts(xc, zDrum, R + 0.10, 0, Math.PI, 24), [xc - R - 0.10, zDrum - 0.65], [xc + R + 0.10, zDrum - 0.65]]
   B.add('concrete', prism(plinthCap, 0.15, 0.22), { collide: true })
 
-  // Entrance concrete pad & steps at z = G..zStart (open entry on -x side under Flight B; +x holds ground flight)
-  B.add('concrete', box(xc - openHalf, 0, G - 0.18, xc + openHalf, P, zStart), { collide: true })
-  B.add('corridorTile', box(xc - openHalf + 0.05, P - 0.02, G - 0.15, xc + openHalf - 0.05, P, zStart - 0.04))
-  addGroundSteps(B, xc - openHalf + 0.06, xc - spineH, P, zStart - 0.04, 0.42, 2)
+  // +x Flight A takeoff pad to zStart; -x open entry keeps corridor edge flush at z = G with smooth BVH ramp threshold
+  B.add('concrete', box(xc - spineH, 0, G - 0.18, xc + openHalf, P, zStart), { collide: true })
+  B.add('corridorTile', box(xc - spineH, P - 0.02, G - 0.15, xc + openHalf - 0.05, P, zStart - 0.04))
+  B.add('concrete', box(xc - openHalf, 0, G, xc - spineH, 0.24, G + 0.36), { collide: true })
+  B.collider(hexa(
+    [[xc - openHalf + 0.04, 0.10, G + 0.48], [xc - spineH, 0.10, G + 0.48], [xc - spineH, 0.10, G - 0.12], [xc - openHalf + 0.04, 0.10, G - 0.12]],
+    [[xc - openHalf + 0.04, 0.18, G + 0.48], [xc - spineH, 0.18, G + 0.48], [xc - spineH, P, G - 0.12], [xc - openHalf + 0.04, P, G - 0.12]]
+  ))
 
   // Massive vertical dark-grey blade pier under Drum 1 (photos fix.jpg, 145427)
   const yDrum1 = lvl(0) + FH / 2

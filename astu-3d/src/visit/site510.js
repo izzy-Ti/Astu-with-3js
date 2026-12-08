@@ -34,12 +34,12 @@ export function buildSite() {
     const L = 44, D = 8.5, G = 2.6, W = 6 // W = half-gap between gallery edges
     // North block (Block 509): front stair at local x = 28 (world x = +6.0), B 509 plaque on Floor 1 east curve
     B.frame(-L / 2, 0, -W - G, 0, () => galleryBlock(B, {
-      len: L, D, G, start: 'round', end: 'round', stone: ['start'], gaps: [0.3, 0.72],
+      len: L, D, G, start: 'round', end: 'round', stone: ['start'], gaps: [],
       front: [{ x: 28, sign: 'B 509', signFloor: 1, signSide: 1, sinks: false, hasRack: true }],
     }))
     // South block (Block 508): front stair at local x = 24 (world x = -2.0), B 508 plaque on Floor 2 east curve, sinks east of stair
     B.frame(L / 2, 0, W + G, Math.PI, () => galleryBlock(B, {
-      len: L, D, G, start: 'round', end: 'round', stone: ['end'], gaps: [0.28, 0.72],
+      len: L, D, G, start: 'round', end: 'round', stone: ['end'], gaps: [],
       cornerSign: { x: L - 0.35, key: 'cornerSign508' },
       front: [{ x: 24, sign: 'B 508', signFloor: 2, signSide: -1, sinks: true }],
     }))
@@ -60,9 +60,9 @@ export function buildSite() {
         trees: [[-2.0, 'round'], [14.0, 'tulip']],
       },
       [1]: {
-        beds: [[-20.8, -5.2], [7.8, 17.8]],
+        beds: [[-20.8, -7.2], [4.6, 17.8]],
         palms: [-18.8, -12.8, 12.2],
-        trees: [[-16.2, 'tulip'], [-9.0, 'round'], [8.6, 'round'], [15.2, 'tulip']],
+        trees: [[-16.2, 'tulip'], [-9.4, 'round'], [8.6, 'round'], [15.2, 'tulip']],
       },
     }
     for (const s of [-1, 1]) {
