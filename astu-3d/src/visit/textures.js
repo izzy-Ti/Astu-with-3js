@@ -568,3 +568,68 @@ export function cloudTex(seed = 5) {
   t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace
   return t
 }
+
+// smooth weathered tarmac asphalt for Central Avenue (photos/street/140903-140916)
+export function asphaltTex(seed = 23) {
+  const S = 512, [c, g] = canvas(S), r = rng(seed)
+  g.fillStyle = '#585b5e'; g.fillRect(0, 0, S, S)
+  blotches(g, S, S, 45, r, ['72,75,78', '104,106,108', '58,60,64'], 18, 95, 0.16)
+  for (let i = 0; i < 4500; i++) {
+    const x = r() * S, y = r() * S, v = 64 + Math.floor(r() * 55)
+    g.fillStyle = `rgba(${v},${v},${v + 2},0.35)`; g.fillRect(x, y, 1.5, 1.5)
+  }
+  grain(g, S, S, 18, r)
+  return tex(c)
+}
+
+// precast concrete storm-drain cover slabs along Central Avenue east curb (photos 140918-140925)
+export function stormDrainTex(seed = 24) {
+  const W = 256, H = 512, [c, g] = canvas(W, H), r = rng(seed)
+  g.fillStyle = '#565249'; g.fillRect(0, 0, W, H)
+  const rows = 8, rh = H / rows
+  for (let j = 0; j < rows; j++) {
+    const y0 = j * rh + 3, h = rh - 6, t = 0.93 + r() * 0.14
+    g.fillStyle = `rgb(${[204 * t, 198 * t, 184 * t].map(Math.round)})`
+    g.fillRect(3, y0, W - 6, h)
+    g.fillStyle = 'rgba(255,252,240,0.32)'; g.fillRect(3, y0, W - 6, 2)
+    g.fillStyle = 'rgba(40,36,28,0.28)'; g.fillRect(3, y0 + h - 2.5, W - 6, 2.5)
+    // twin lift / drainage holes near outer ends
+    g.fillStyle = '#403d37'
+    for (const hx of [W * 0.28, W * 0.72]) {
+      g.beginPath(); g.arc(hx, y0 + h / 2, 4.5, 0, Math.PI * 2); g.fill()
+    }
+  }
+  blotches(g, W, H, 20, r, ['130,122,106', '235,230,215'], 14, 65, 0.12)
+  grain(g, W, H, 14, r)
+  return tex(c)
+}
+
+// interlocking light tile sidewalk behind the cypress colonnade (photos 140918-140925)
+export function cobbleWalkTex(seed = 25) {
+  const S = 512, [c, g] = canvas(S), r = rng(seed)
+  g.fillStyle = '#8b8270'; g.fillRect(0, 0, S, S)
+  const rows = 8, cols = 8, cw = S / cols, rh = S / rows
+  for (let j = 0; j < rows; j++) {
+    const off = j % 2 ? cw / 2 : 0
+    for (let i = -1; i <= cols; i++) {
+      const x = i * cw + off + 1.5, y = j * rh + 1.5, t = 0.92 + r() * 0.15
+      g.fillStyle = `rgb(${[218 * t, 206 * t, 178 * t].map(Math.round)})`
+      g.fillRect(x, y, cw - 3, rh - 3)
+    }
+  }
+  blotches(g, S, S, 24, r, ['150,138,116', '242,235,214'], 18, 70, 0.11)
+  grain(g, S, S, 12, r)
+  return tex(c)
+}
+
+// white pole-mounted electrical switchgear cabinet with black triangle logo (photos 140918, 140925)
+export function feederCabinetTex() {
+  const W = 128, H = 192, [c, g] = canvas(W, H)
+  g.fillStyle = '#dcdad2'; g.fillRect(0, 0, W, H)
+  g.strokeStyle = '#9a9890'; g.lineWidth = 4; g.strokeRect(5, 5, W - 10, H - 10)
+  g.fillStyle = '#333638'; g.fillRect(16, 16, W - 32, 7)
+  g.strokeStyle = '#2c2e30'; g.lineWidth = 2.5
+  g.beginPath(); g.moveTo(W / 2, 54); g.lineTo(W / 2 - 18, 86); g.lineTo(W / 2 + 18, 86); g.closePath(); g.stroke()
+  g.fillStyle = '#55585a'; g.fillRect(28, 120, W - 56, 3); g.fillRect(W - 22, H / 2 - 8, 5, 16)
+  return tex(c, { repeat: false })
+}
