@@ -64,7 +64,7 @@ body[data-mode="walk"] #bWalk, body[data-mode="orbit"] #bOrbit { background: var
 .time input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 1px 5px rgba(0,0,0,.5); }
 .time input::-moz-range-thumb { width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 1px 5px rgba(0,0,0,.5); }
 
-.places { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.places { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 230px; overflow-y: auto; padding-right: 2px; }
 .places button { display: flex; align-items: center; gap: 9px; padding: 8px 9px; text-align: left; border-radius: 10px; min-width: 0;
   background: rgba(255,255,255,.045); border: 1px solid var(--line); transition: background .15s, border-color .15s, transform .15s; }
 .places button:hover { background: rgba(245,185,66,.12); border-color: rgba(245,185,66,.45); }
@@ -97,7 +97,7 @@ body[data-mode="walk"] #bWalk, body[data-mode="orbit"] #bOrbit { background: var
 #mini .n { position: absolute; top: 7px; right: 7px; width: 22px; height: 22px; display: grid; place-items: center; z-index: 1; border-radius: 50%; font-size: 11px; font-weight: 700;
   background: rgba(15,19,25,.78); border: 1px solid var(--line-2); color: var(--accent); }
 #mini .sc { position: absolute; left: 9px; bottom: 7px; z-index: 1; display: grid; gap: 2px; font-size: 10.5px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
-#mini .sc i { display: block; width: 51px; height: 4px; border: 1.5px solid #fff; border-top: 0; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+#mini .sc i { display: block; width: 38px; height: 4px; border: 1.5px solid #fff; border-top: 0; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
 @media (max-height: 620px) { #mini { display: none; } }
 
 /* ---------- hints, toast, crosshair ---------- */

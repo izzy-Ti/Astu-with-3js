@@ -148,7 +148,7 @@ R(0, 'road', [[633,321],[640,335],[908,328]], 'Zone 4 North Road')
   ;[[375,92],[475,128],[345,160],[445,197],[318,228],[420,262],[290,297],[385,335],[290,370],
     [470,372],[380,405],[290,440],[470,445],[470,635],[470,728]].forEach(([x,y]) => B(z, x, y, 75, 45, 'dorm'))
   // West bar blocks
-  ;[[285,505],[470,508],[285,557],[470,563],[375,587],[285,622],[375,652],[195,648],[195,703],
+  ;[[285,505],[470,563],[285,557],[285,622],[375,652],[195,648],[195,703],
     [375,705],[280,735]].forEach(([x,y]) => B(z, x, y, 70, 22, 'block'))
   ;[[195,518],[200,588],[225,412],[510,232],[140,672]].forEach(([x,y]) => B(z, x, y, 40, 18, 'staff'))
 
@@ -163,7 +163,7 @@ R(0, 'road', [[633,321],[640,335],[908,328]], 'Zone 4 North Road')
   B(z, 1020, 315, 70, 45, 'hall')
   B(z, 1060, 72, 30, 15, 'staff')
   // Centre
-  B(z, 650, 400, 45, 20); B(z, 710, 467, 55, 25); B(z, 770, 468, 45, 25)
+  B(z, 650, 400, 45, 20, 'staff'); B(z, 710, 467, 55, 25); buildings[buildings.length - 1].keep = true
 
   // =======================================================================
   // 3 LOCKED 3D BUILDINGS (exact coordinates & geometry from site510.js)
@@ -182,18 +182,24 @@ R(0, 'road', [[633,321],[640,335],[908,328]], 'Zone 4 North Road')
   B(z, 970, 470, 55, 15); B(z, 1040, 375, 45, 18, 'staff')
   B(z, 1110, 335, 14, 34, 'staff', 0, 'Central Ave Stone Pavilion')
   // ASTU Postgraduate Library & Liberal Library
-  B(z, 1060, 505, 55, 40, 'modern', 0, 'ASTU Postgraduate Library')
-  B(z, 1095, 440, 40, 40, 'glass', 0, 'Liberal Library')
-  A(z, 'water', { rect: [1105, 500, 28, 34] }, 'Swimming pool')
+  B(z, 1080, 445, 44, 42, 'modern', 0, 'ASTU Postgraduate Library'); buildings[buildings.length - 1].keep = true
+  B(z, 1060, 505, 55, 38, 'glass', 0, 'Liberal Library'); buildings[buildings.length - 1].keep = true
+  A(z, 'water', { rect: [1106, 488, 22, 30] }, 'Swimming pool')
 
-  B(z, 595, 528, 65, 30, 'academic', 0, 'Block 511 (B511)'); B(z, 710, 538, 55, 45, 'academic'); B(z, 825, 520, 55, 45, 'academic')
+  B(z, 470, 508, 70, 22, 'academic', 0, 'Block 511 (B511)')
+  B(z, 375, 587, 70, 22, 'block', 0, 'Block 514')
+  B(z, 595, 528, 65, 30, 'academic'); B(z, 710, 522, 52, 28, 'academic'); buildings[buildings.length - 1].keep = true
+  B(z, 825, 514, 55, 32, 'academic'); buildings[buildings.length - 1].keep = true
   B(z, 910, 497, 55, 15); B(z, 970, 522, 55, 15)
   B(z, 635, 583, 25, 40, 'staff'); B(z, 575, 630, 35, 40, 'staff'); B(z, 632, 685, 25, 40, 'staff')
   B(z, 710, 630, 55, 45, 'academic'); B(z, 590, 735, 65, 30, 'academic'); B(z, 715, 705, 25, 20, 'staff')
-  ;[572, 625, 683, 742].forEach((y) => { B(z, 815, y, 55, 30, 'academic'); B(z, 912, y, 55, 30, 'academic') })
+  // STEM Center compound & workshops south of the E-W STEM cobblestone corridor (y ≈ 552)
+  B(z, 815, 580, 54, 28, 'academic', 0, 'ASTU STEM Center'); buildings[buildings.length - 1].keep = true
+  B(z, 912, 580, 54, 28, 'academic'); buildings[buildings.length - 1].keep = true
+  ;[625, 683, 742].forEach((y) => { B(z, 815, y, 55, 30, 'academic'); B(z, 912, y, 55, 30, 'academic') })
 
   // 5 Engineering Workshops
-  B(z, 1035, 572, 125, 30, 'hall', 0, 'Engineering Workshop 1')
+  B(z, 1035, 578, 125, 28, 'hall', 0, 'Engineering Workshop 1'); buildings[buildings.length - 1].keep = true
   B(z, 1015, 625, 110, 35, 'hall', 0, 'Engineering Workshop 2')
   B(z, 1018, 685, 115, 45, 'hall', 0, 'Engineering Workshop 3')
   B(z, 1040, 745, 125, 45, 'hall', 0, 'Engineering Workshop 4')
@@ -211,28 +217,31 @@ R(0, 'road', [[633,321],[640,335],[908,328]], 'Zone 4 North Road')
   R(z, 'road', [[540,290],[1140,280]], 'Academic Road')
   R(z, 'road', [[680,775],[680,1040]], 'South Academic Access')
   R(z, 'lane', [[275, 480], [350, 450], [420, 420], [540, 410]], 'Academic North Curve')
-  A(z, 'park', { ellipse: [740, 310, 28, 28] }, 'Academic plaza')
-  R(z, 'lane', ellipsePts(740, 310, 32, 32, 24))
+  A(z, 'park', { ellipse: [845, 290, 26, 20] }, 'Academic plaza')
+  R(z, 'path', [[790, 342], [845, 310], [900, 338]])
+  // Small roundabout spur near NE Academic Zone (ref3.png)
+  R(z, 'path', ellipsePts(1022, 232, 14, 14, 16).concat([[1036, 232]]))
 
-  // Interconnecting paths in West Dorms (connecting all 15 blocks)
-  R(z, 'path', [[290, 80], [290, 740]])
-  R(z, 'path', [[380, 80], [380, 740]])
-  R(z, 'path', [[470, 80], [470, 740]])
-  R(z, 'path', [[260, 220], [500, 220]])
-  R(z, 'path', [[260, 350], [500, 350]])
-  R(z, 'path', [[260, 480], [500, 480]])
-  R(z, 'path', [[260, 600], [500, 600]])
+  // Interconnecting paths in West Dorms (following staggered alleyways between buildings)
+  R(z, 'path', [[405, 80], [335, 345], [335, 740]])
+  R(z, 'path', [[425, 275], [425, 740]])
+  R(z, 'path', [[240, 345], [532, 345]])
+  R(z, 'path', [[240, 408], [532, 408]])
+  R(z, 'path', [[240, 476], [532, 476]])
+  R(z, 'path', [[240, 535], [532, 535]])
+  R(z, 'path', [[240, 600], [532, 600]])
 
-  // Paths in Academic Core & Workshops
+  // Paths in Academic Core & Workshops (incl. North Path task1/2 & E-W STEM Corridor task8/9/10)
   R(0, 'path', [[405, 575], [418, 573]]) // Block 510 to EE walkway
   R(0, 'path', [[460, 565], [495, 550], [538, 550]]) // EE to Postgraduate Library
   R(0, 'path', [[495, 550], [505, 595]]) // Library to Liberal library
-  R(0, 'path', [[320, 540], [377, 575]]) // B511 to Block 510
+  R(0, 'path', [[362, 538], [392, 560], [415, 556]]) // North path fork NW of Block 510 -> EE (task1)
+  R(z, 'path', [[532, 552], [1065, 552]], 'STEM Center Corridor') // E-W STEM cobblestone corridor (task8/9/10)
+  R(z, 'path', [[815, 552], [815, 780]])
+  R(z, 'path', [[912, 552], [912, 780]])
   R(z, 'path', [[600,140],[640,270],[900,250],[960,200]])
-  R(z, 'path', [[560,360],[940,350],[1000,270]])
-  R(z, 'path', [[815, 550], [815, 780]])
-  R(z, 'path', [[912, 550], [912, 780]])
-  R(z, 'path', [[750, 600], [1050, 600]])
+  R(z, 'path', [[560,350],[940,342],[1000,270]])
+  R(z, 'path', [[750, 608], [1050, 608]])
   R(z, 'path', [[750, 660], [1050, 660]])
   R(z, 'path', [[750, 720], [1050, 720]])
   R(z, 'path', [[750, 780], [1050, 780]])
@@ -240,18 +249,18 @@ R(0, 'road', [[633,321],[640,335],[908,328]], 'Zone 4 North Road')
   R(z, 'path', [[680, 960], [900, 960]])
 
   L(0, 'Block 510 (Python Lab)', [395, 560], 'academic')
-  L(0, 'LAB 5', [385, 595], 'academic')
+  L(0, 'LAB 5', [388, 591], 'academic')
   L(0, 'School of Electrical Eng.', [440, 545], 'academic')
-  L(0, 'Block 511 (B511)', [305, 525], 'academic')
-  L(0, 'Block 514', [240, 520], 'academic')
-  L(0, 'Libos Dormitory', [200, 590], 'dorm')
-  L(0, 'Astu Boys Dorm B507', [230, 420], 'dorm')
-  L(0, 'ASTU Postgraduate Library', [495, 530], 'library')
-  L(0, 'Liberal Library', [505, 600], 'library')
+  L(0, 'Block 511 (B511)', [250, 613], 'academic')
+  L(0, 'Block 514', [210, 641], 'academic')
+  L(0, 'Libos Dormitory', [182, 560], 'dorm')
+  L(0, 'Astu Boys Dorm B507', [228, 424], 'dorm')
+  L(0, 'ASTU STEM Center', [402, 636], 'academic')
+  L(0, 'ASTU Postgraduate Library', [514, 574], 'library')
+  L(0, 'Liberal Library', [504, 603], 'library')
   L(0, 'Academic Core', [400, 470], 'academic')
-  L(0, 'Dorm grid (west)', [180, 500], 'dorm')
-  L(0, 'Engineering Workshops', [480, 700], 'workshop')
-  L(0, 'Swimming Pool', [520, 598], 'sport')
+  L(0, 'Dorm grid (west)', [180, 495], 'dorm')
+  L(0, 'Engineering Workshops', [490, 700], 'workshop')
   L(0, 'Central Administration', [500, 795], 'admin')
 }
 
@@ -327,10 +336,10 @@ R(0, 'road', [[633,321],[640,335],[908,328]], 'Zone 4 North Road')
   L(0, 'ASTU Gym', [685, 470], 'sport')
   L(0, 'KT Tennis Court', [705, 440], 'sport')
   L(0, 'Basketball Courts', [720, 445], 'sport')
-  L(0, 'ASTU Female Library', [575, 505], 'library')
-  L(0, 'ASTU Amphitheatre', [575, 535], 'landmark')
-  L(0, 'Students Lounge', [570, 460], 'landmark')
-  L(0, 'Classroom Clusters', [630, 470], 'academic')
+  L(0, 'ASTU Female Library', [646, 565], 'library')
+  L(0, 'ASTU Amphitheatre', [668, 512], 'landmark')
+  L(0, 'Students Lounge', [652, 428], 'landmark')
+  L(0, 'Classroom Clusters', [612, 458], 'academic')
 }
 
 // ===================================== ZONE 1 =================================================
@@ -543,16 +552,19 @@ function polyArea(p) {
   return Math.abs(a / 2)
 }
 const inBB = ([x, y], bb, pad = 0) => x >= bb[0] - pad && x <= bb[2] + pad && y >= bb[1] - pad && y <= bb[3] + pad
+const bbOverlap = (a, b, pad = 0) => a[0] <= b[2] + pad && a[2] >= b[0] - pad && a[1] <= b[3] + pad && a[3] >= b[1] - pad
 
 const specials = manual.filter((m) => SPECIAL.has(m.type) || m.keep || m.visit)
 const ACADEMIC_ZONE = [[280, 400], [540, 400], [540, 720], [280, 720]] // zone 5 east half
 
 const detectedB = []
+const usedManual = new Set()
 for (const d of detected.buildings) {
   const bb = bbox(d.poly)
-  if (specials.some((s) => inBB(d.center, s.bb, 2))) continue
+  if (specials.some((s) => bbOverlap(bb, s.bb, 1.5))) continue
   const area = polyArea(d.poly) - (d.hole ? polyArea(d.hole) : 0)
-  const match = manual.find((m) => !SPECIAL.has(m.type) && !m.keep && !m.visit && (inBB(m.c, bb, 2) || inBB(d.center, m.bb, 2)))
+  const match = manual.find((m) => !usedManual.has(m) && !SPECIAL.has(m.type) && !m.keep && !m.visit && (inBB(m.c, bb, 2) || inBB(d.center, m.bb, 2)))
+  if (match) usedManual.add(match)
   let type
   if (d.color === 'red') type = 'dormRed'
   else if (match && match.type !== 'tri') type = match.type
@@ -595,7 +607,6 @@ for (const d of detected.buildings) {
     })
   }
 }
-const usedManual = new Set(detectedB.map((d) => d.matched).filter(Boolean))
 const fallback = manual.filter((m) => !SPECIAL.has(m.type) && !m.keep && !m.visit && !usedManual.has(m))
 
 const zoneCount = {}

@@ -11,6 +11,7 @@
 import * as THREE from 'three'
 import { Builder, box, prism, rectPts, hexa, quad } from './builder.js'
 import { galleryBlock } from './block.js'
+import { buildZone5 } from './zone5.js'
 import { tree, palm, conifer, shrub, lamp, noticeBoard, planter, tent, cafeTable, fence, cypress, fanPalm, utilityPoleGantry, parkBench, rng } from './nature.js'
 
 export const SITE_ROT = (15 * Math.PI) / 180 // blocks run ~15° north of east
@@ -26,7 +27,7 @@ export function buildSite() {
 
   B.frame(0, 0, 0, SITE_ROT, () => {
     // ---------------------------------------------------------------- roads & paths
-    for (const [x0, x1] of [[-170, 84], [99, 170]]) {
+    for (const [x0, x1] of [[28, 84], [99, 170]]) {
       B.add('road', prism(rectPts(x0, -38, x1, -31), 0, 0.08), { collide: true }); ko(x0, -39, x1, -30)
       B.add('road', prism(rectPts(x0, 33, x1, 40), 0, 0.08), { collide: true }); ko(x0, 32, x1, 41)
     }
@@ -283,15 +284,9 @@ export function buildSite() {
     tree(B, -34, 18.0, { h: 9.0, crown: 6.0, kind: 'umbrella', seed: 94 })
     ko(-38, -6, -24, 6) // keep the yard entrance clear
 
-    // Green-roofed masonry building visible north-west across the dirt yard (photos 145633-145636)
-    B.add('render', box(-56, 0, -39, -40, 4.2, -31), { collide: true })
-    B.add('roofGreen', box(-56.6, 4.2, -39.5, -39.4, 4.45, -30.5))
-    ko(-58, -41, -38, -29)
-
-    // --------------------------------------------- context buildings (simpler)
+    // --------------------------------------------- context buildings (simpler east/north backdrop; Zone 5 modeled by zone5.js)
     const ctx = [
-      [-25, -60, 40, 0, 3], [25, -62, 30, 0, 2], [-90, -55, 34, 0, 3],
-      [-10, 55, 30, Math.PI, 2], [32, 55, 30, Math.PI, 2], [-62, 57, 36, Math.PI, 3],
+      [25, -62, 30, 0, 2], [32, 55, 30, Math.PI, 2],
       [132, -25, 30, -Math.PI / 2, 3], [132, 30, 30, -Math.PI / 2, 2],
     ]
     ctx.forEach(([x, z, len, ry, F], i) => {
@@ -300,6 +295,9 @@ export function buildSite() {
       const pts = [[-3, -9], [len + 3, -9], [len + 3, 4], [-3, 4]].map(([a, b]) => [x + a * c + b * s, z - a * s + b * c])
       ko(Math.min(...pts.map((p) => p[0])) - 1, Math.min(...pts.map((p) => p[1])) - 1, Math.max(...pts.map((p) => p[0])) + 1, Math.max(...pts.map((p) => p[1])) + 1)
     })
+
+    // --------------------------------------------- Zone 5 (Tasks 1-10) in true world N/E/S/W orientation before tree scatter
+    B.frame(0, 0, 0, -SITE_ROT, () => buildZone5(B, ko, places, globes))
 
     // ------------------------------------------------------------- scattered trees
     const r = rng(2024)
