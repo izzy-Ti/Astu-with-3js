@@ -11,7 +11,7 @@
 import * as THREE from 'three'
 import { Builder, box, prism, rectPts, hexa, quad } from './builder.js'
 import { galleryBlock } from './block.js'
-import { tree, palm, conifer, shrub, lamp, noticeBoard, planter, tent, cafeTable, fence, rng } from './nature.js'
+import { tree, palm, conifer, shrub, lamp, noticeBoard, planter, tent, cafeTable, fence, cypress, fanPalm, utilityPoleGantry, parkBench, rng } from './nature.js'
 
 export const SITE_ROT = (15 * Math.PI) / 180 // blocks run ~15° north of east
 
@@ -26,9 +26,11 @@ export function buildSite() {
 
   B.frame(0, 0, 0, SITE_ROT, () => {
     // ---------------------------------------------------------------- roads & paths
-    B.add('road', prism(rectPts(-170, -38, 170, -31), 0, 0.03), { collide: true }); ko(-170, -39, 170, -30)
-    B.add('road', prism(rectPts(-170, 33, 170, 40), 0, 0.03), { collide: true }); ko(-170, 32, 170, 41)
-    B.add('road', prism(rectPts(72, -170, 80, 170), 0, 0.035), { collide: true }); ko(71, -170, 81, 170)
+    for (const [x0, x1] of [[-170, 84], [99, 170]]) {
+      B.add('road', prism(rectPts(x0, -38, x1, -31), 0, 0.08), { collide: true }); ko(x0, -39, x1, -30)
+      B.add('road', prism(rectPts(x0, 33, x1, 40), 0, 0.08), { collide: true }); ko(x0, 32, x1, 41)
+    }
+    buildCentralAvenue(B, ko, places)
 
     // ================================================== MAIN PAIR · School of Electrical Eng.
     const L = 44, D = 8.5, G = 2.6, W = 6 // W = half-gap between gallery edges
@@ -96,9 +98,9 @@ export function buildSite() {
     tree(B, 24.5, -12.5, { h: 7, crown: 3.2, kind: 'jacaranda', seed: 12 })
 
     // ------------------------------------------------ outdoor café east of the stairs (photos 145520-145535)
-    B.add('paving', prism(rectPts(26, -2.2, 72, 2.2), 0, 0.07), { collide: true }); ko(26, -3, 72, 3)
-    B.add('curb', box(26, 0, -2.28, 72, 0.14, -2.14))
-    B.add('curb', box(26, 0, 2.14, 72, 0.14, 2.28))
+    B.add('paving', prism(rectPts(26, -2.2, 83.8, 2.2), 0, 0.11), { collide: true }); ko(26, -3, 84, 3)
+    B.add('curb', box(26, 0, -2.28, 82.0, 0.18, -2.14))
+    B.add('curb', box(26, 0, 2.14, 82.0, 0.18, 2.28))
     B.add('paving', prism(rectPts(30, 3.5, 48, 15), 0, 0.35), { collide: true }) // raised terrace
     B.add('stairs', box(30, 0, 2.6, 48, 0.175, 3.5))
     B.collider(prism(rectPts(30, 2.4, 48, 3.5), 0, 0.2))
@@ -290,7 +292,7 @@ export function buildSite() {
     const ctx = [
       [-25, -60, 40, 0, 3], [25, -62, 30, 0, 2], [-90, -55, 34, 0, 3],
       [-10, 55, 30, Math.PI, 2], [32, 55, 30, Math.PI, 2], [-62, 57, 36, Math.PI, 3],
-      [100, -20, 30, -Math.PI / 2, 3], [100, 30, 30, -Math.PI / 2, 2],
+      [132, -25, 30, -Math.PI / 2, 3], [132, 30, 30, -Math.PI / 2, 2],
     ]
     ctx.forEach(([x, z, len, ry, F], i) => {
       B.frame(x, 0, z, ry, () => galleryBlock(B, { len, D: 8, G: 2.4, F, start: i % 2 ? 'round' : 'plain', end: i % 3 ? 'stair' : 'round', stone: i % 3 === 0 ? ['start'] : [] }))
@@ -323,4 +325,98 @@ export const START = { x: -29, z: -0.4, yaw: -Math.PI / 2 }
 export function toWorld(x, z) {
   const c = Math.cos(SITE_ROT), s = Math.sin(SITE_ROT)
   return new THREE.Vector3(x * c + z * s, 0, -x * s + z * c)
+}
+
+// Divided four-lane Central Avenue east of the academic core (photos/street/140903-140925 & ref.jpg)
+function buildCentralAvenue(B, ko, places) {
+  const zMin = -170, zMax = 170
+  ko(68, zMin, 128, zMax)
+
+  // Twin two-lane asphalt carriageways (west 84..90.5, east 92.5..99.0)
+  for (const [ax0, ax1] of [[84.0, 90.5], [92.5, 99.0]]) {
+    B.add('asphalt', box(ax0, 0, zMin, ax1, 0.10, zMax), { collide: true })
+    for (const lx of [ax0 + 0.18, ax1 - 0.30]) B.add('stripeYellow', box(lx, 0.095, -120, lx + 0.12, 0.108, 120))
+    const cx = (ax0 + ax1) / 2
+    for (let z = -112; z < 112; z += 8.0) B.add('stripeWhite', box(cx - 0.055, 0.095, z, cx + 0.055, 0.108, z + 3.2))
+  }
+
+  // Pedestrian zebra crosswalks across both carriageways
+  for (const zc of [-24.5, 45.0]) {
+    for (const [x0, x1] of [[84.5, 90.1], [92.9, 98.5]]) {
+      for (let x = x0; x < x1; x += 0.92) B.add('stripeWhite', box(x, 0.095, zc, x + 0.44, 0.110, zc + 3.0))
+    }
+  }
+
+  // Raised center grass median with dwarf fan palms (open across North & South Road junctions)
+  for (const [mz0, mz1] of [[zMin, -40.5], [-28.5, 30.5], [42.5, zMax]]) {
+    B.add('curb', box(90.5, 0, mz0, 90.66, 0.22, mz1), { collide: true })
+    B.add('curb', box(92.34, 0, mz0, 92.5, 0.22, mz1), { collide: true })
+    B.add('grass', box(90.66, 0, mz0, 92.34, 0.16, mz1), { collide: true })
+    for (let z = Math.max(-72, mz0 + 3.5); z <= Math.min(72, mz1 - 3.5); z += 8.6) {
+      fanPalm(B, 91.5, z, { s: 1.25 + ((Math.abs(Math.round(z)) % 3) * 0.14), seed: Math.round(z + 200) })
+    }
+  }
+
+  // East curb: precast concrete storm-drain slabs, grass verge, cypress colonnade, HV pole gantries, sidewalk & shaded park
+  for (const [dz0, dz1] of [[-130, -39.5], [-29.5, 31.5], [41.5, 130]]) {
+    B.add('stormDrain', box(99.0, 0, dz0, 100.3, 0.108, dz1), { collide: true })
+    B.add('curb', box(100.3, 0, dz0, 100.5, 0.22, dz1), { collide: true })
+    B.add('grass', box(100.5, 0, dz0, 102.0, 0.14, dz1), { collide: true })
+    B.add('cobbleWalk', box(102.0, 0, dz0, 104.4, 0.15, dz1), { collide: true })
+    B.add('grass', box(104.4, 0, dz0, 125.0, 0.09, dz1), { collide: true })
+  }
+  const cypressZ = [-60, -53, -46, -26, -19.5, -13.5, -6.2, 1.5, 8.0, 14.5, 21.0, 27.5, 45.5, 52.5, 59.5]
+  cypressZ.forEach((z, i) => {
+    const isYoung = Math.abs(z + 6.2) < 0.2
+    cypress(B, 101.2, z, { h: isYoung ? 4.3 : 5.2 + (i % 3) * 0.45, r: isYoung ? 0.34 : 0.40, seed: 300 + i })
+  })
+  utilityPoleGantry(B, 101.2, -10.5, { ry: 0, cabinet: true, stay: true })
+  utilityPoleGantry(B, 101.2, -1.8, { ry: 0, cabinet: true })
+  for (const ox of [-0.55, 0.0, 0.55]) {
+    B.add('metal', box(101.2 + ox - 0.015, 8.38, -26.0, 101.2 + ox + 0.015, 8.41, -1.5))
+  }
+  parkBench(B, 105.0, -16.5, Math.PI / 2)
+  parkBench(B, 105.0, 9.0, Math.PI / 2)
+  ;[
+    [108.5, -21, 11.5, 4.8, 'round', 401], [112.0, -7.5, 12.2, 5.2, 'round', 402],
+    [107.8, 3.5, 10.5, 4.4, 'tulip', 403], [114.5, 16.0, 11.0, 4.8, 'umbrella', 404],
+    [119.5, -14.0, 9.8, 4.5, 'jacaranda', 405], [120.5, 8.0, 10.2, 4.6, 'round', 406],
+    [115.5, -26.0, 10.8, 4.5, 'round', 407], [122.0, -3.0, 11.5, 4.8, 'tulip', 408],
+    [109.5, 22.0, 9.6, 4.2, 'round', 409], [123.0, 21.0, 10.5, 4.6, 'jacaranda', 410],
+  ].forEach(([x, z, h, crown, kind, seed]) => tree(B, x, z, { h, crown, kind, seed }))
+
+  // West curb: cobblestone sidewalk, stone-and-metal gable pavilion, service stone block, & Postgraduate Library wing
+  for (const [wz0, wz1] of [[-130, -39.5], [-29.5, -2.5], [2.5, 31.5], [41.5, 130]]) {
+    B.add('cobbleWalk', box(81.2, 0, wz0, 83.8, 0.13, wz1), { collide: true })
+    B.add('curb', box(83.8, 0, wz0, 84.0, 0.21, wz1), { collide: true })
+  }
+  // Grey-metal & ashlar-stone gable pavilion facing Central Ave (photos 140905-140908)
+  B.add('render', box(72.6, 0, -28.4, 80.6, 3.1, -13.6), { collide: true })
+  B.add('stone', box(72.5, 0, -14.2, 80.7, 3.15, -13.5))
+  B.add('stone', box(79.4, 0, -22.2, 80.7, 3.15, -13.6))
+  B.add('window', box(80.62, 1.35, -27.4, 80.72, 2.35, -22.5))
+  B.add('roof', hexa([[72.1, 3.05, -28.8], [76.6, 4.10, -28.8], [76.6, 4.10, -13.2], [72.1, 3.05, -13.2]],
+    [[72.1, 3.15, -28.8], [76.6, 4.20, -28.8], [76.6, 4.20, -13.2], [72.1, 3.15, -13.2]]))
+  B.add('roof', hexa([[76.6, 4.10, -28.8], [81.1, 3.05, -28.8], [81.1, 3.05, -13.2], [76.6, 4.10, -13.2]],
+    [[76.6, 4.20, -28.8], [81.1, 3.15, -28.8], [81.1, 3.15, -13.2], [76.6, 4.20, -13.2]]))
+  B.add('roofGreen', box(80.65, 2.85, -28.2, 82.1, 2.94, -13.8))
+  for (let z = -27.2; z <= -14.8; z += 3.1) {
+    B.add('post', box(81.82, 2.48, z - 0.04, 81.90, 2.88, z + 0.04))
+    cypress(B, 81.4, z, { h: 3.4, r: 0.26, seed: Math.round(z + 500) })
+  }
+  // Secondary flat-roofed stone service building + tall background canopy trees (photos 140905-140908)
+  B.add('stone', box(73.4, 0, 4.8, 80.4, 3.0, 13.8), { collide: true })
+  B.add('parapet', box(73.25, 2.85, 4.65, 80.55, 3.25, 13.95))
+  tree(B, 77.2, -9.2, { h: 13.0, crown: 4.0, kind: 'round', seed: 411 })
+  tree(B, 70.5, -22.0, { h: 13.5, crown: 5.0, kind: 'round', seed: 412 })
+  tree(B, 75.0, -3.5, { h: 9.2, crown: 3.8, kind: 'round', seed: 413 })
+  // Modern 2-storey cream & stone Postgraduate Library wing further north on west side
+  B.add('render', box(70.0, 0, -58.0, 80.4, 7.2, -41.5), { collide: true })
+  B.add('stone', box(78.4, 0, -47.2, 80.7, 7.45, -41.3))
+  B.add('parapet', box(69.8, 7.1, -58.2, 80.7, 7.55, -41.3))
+  B.add('window', box(80.42, 1.4, -56.5, 80.52, 2.9, -47.8))
+  B.add('window', box(80.42, 4.4, -56.5, 80.52, 6.0, -47.8))
+
+  places.push({ name: 'Central Avenue', x: 92, z: 0, r: 28 })
+  places.push({ name: 'Central Avenue Park', x: 109, z: -6, r: 16 })
 }

@@ -76,6 +76,12 @@ const materials = {
   grass: mat({ tex: T.grassTex(), rep: 1 / 2.5, color: 0xc4b48c }),
   paving: mat({ tex: T.pavingTex(), rep: 1 / 3, roughness: 0.95, color: 0xcbc8c0 }),
   road: mat({ tex: T.concreteTex(5), rep: 1 / 6, color: 0x8d8984, roughness: 0.97 }),
+  asphalt: mat({ tex: T.asphaltTex(), rep: 1 / 8, roughness: 0.92 }),
+  stormDrain: mat({ tex: T.stormDrainTex(), rep: [1, 1 / 4.8], roughness: 0.94 }),
+  cobbleWalk: mat({ tex: T.cobbleWalkTex(), rep: 1 / 3, roughness: 0.93 }),
+  cabinet: mat({ tex: T.feederCabinetTex(), roughness: 0.45, metalness: 0.25 }),
+  stripeYellow: mat({ color: 0xdfaa2e, roughness: 0.85, noShadow: true }),
+  stripeWhite: mat({ color: 0xebe9e0, roughness: 0.85, noShadow: true }),
   // vegetation
   bark: mat({ tex: T.barkTex(), rep: 1 }),
   palmBark: mat({ tex: T.palmBarkTex(), rep: 1 }),
@@ -333,6 +339,7 @@ const TP = {
   stair: { label: 'Stair tower', sub: 'Blocks 508 / 509', icon: 'stairs', go: () => placePlayer(11.5, 0.1, 0.2, 1.35) },
   gal: { label: 'Top corridor', sub: '3rd floor', icon: 'layers', go: () => placePlayer(-10, 0.45 + 3 * 3.4 + 0.05, -7, -Math.PI / 2) },
   cafe: { label: 'Café', sub: 'East side', icon: 'coffee', go: () => placePlayer(27.5, 0.1, 0.4, -2.3) },
+  avenue: { label: 'Central Ave', sub: 'Boulevard & poles', icon: 'avenue', go: () => placePlayer(95.8, 0.16, 14, 0) },
   b510: { label: 'Block 510', sub: 'Inner court', icon: 'building', go: () => placePlayer(-33, 0.1, 0, Math.PI / 2) },
   stone: { label: 'Stone ends', sub: 'Round balconies', icon: 'wall', go: () => placePlayer(-30, 0.1, 5.5, -1.78) },
 }
@@ -387,7 +394,7 @@ function whereAmI() {
 }
 
 // ------------------------------------------------------------------ minimap: one top-down render of the real scene
-const MAP = { half: 92, c: toWorld(-22, 0) }
+const MAP = { half: 112, c: toWorld(16, 0) }
 function makeMinimap() {
   const S = 420
   const cam = new THREE.OrthographicCamera(-MAP.half, MAP.half, MAP.half, -MAP.half, 1, 600)
