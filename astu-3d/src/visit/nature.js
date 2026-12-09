@@ -248,3 +248,88 @@ export function fence(B, pts, h = 0.55) {
     })
   }
 }
+
+// Slender columnar Italian cypress along avenues & stone buildings (photos/street/140903-140925)
+export function cypress(B, x, z, { h = 5.4, r: rad = 0.42, seed = 1 } = {}) {
+  const rnd = rng(seed * 97 + 11)
+  limb(B, 'bark', new THREE.Vector3(x, 0, z), new THREE.Vector3(x, h * 0.88, z), 0.08, 0.02, 6)
+  B.collider(box(x - 0.25, 0, z - 0.25, x + 0.25, 2.2, z + 0.25))
+  const c = new THREE.Vector3(x, h * 0.52, z)
+  const tiers = Math.round(h * 5)
+  for (let t = 0; t < tiers; t++) {
+    const f = t / tiers, y = 0.55 + f * (h - 0.65)
+    const rr = rad * (f < 0.15 ? 0.65 + f * 2.2 : 1.05 - Math.pow((f - 0.15) / 0.85, 1.35) * 0.92)
+    const count = Math.max(2, Math.round(3 + rr * 7))
+    for (let k = 0; k < count; k++) {
+      const a = rnd() * Math.PI * 2, d = rr * (0.35 + rnd() * 0.65)
+      const sz = Math.max(0.45, rr * (1.7 + rnd() * 0.7))
+      card(B, k % 2 ? 'needle' : 'leaf', new THREE.Vector3(x + Math.cos(a) * d, y, z + Math.sin(a) * d), sz, rnd, c)
+    }
+  }
+}
+
+// Compact starburst fan palm planted along Central Avenue grass median (photos/street/140903-140912)
+export function fanPalm(B, x, z, { s = 1.35, seed = 1 } = {}) {
+  const rnd = rng(seed * 131 + 19)
+  B.add('palmBark', new THREE.CylinderGeometry(0.16, 0.22, 0.42 * s, 8).translate(x, 0.21 * s, z))
+  const n = 15
+  for (let i = 0; i < n; i++) {
+    const az = (i / n) * Math.PI * 2 + rnd() * 0.25
+    const elev = 0.28 + (i % 3) * 0.34 + (rnd() - 0.5) * 0.12
+    const L = (0.85 + rnd() * 0.35) * s, W = L * 0.62
+    const g = new THREE.PlaneGeometry(L, W, 5, 2).toNonIndexed()
+    const pos = g.attributes.position
+    for (let k = 0; k < pos.count; k++) {
+      const px = pos.getX(k) + L / 2, t = px / L, py = pos.getY(k)
+      const fanW = t < 0.35 ? t * 0.4 : 0.14 + (t - 0.35) * 1.35
+      pos.setXYZ(k, px * Math.cos(elev), px * Math.sin(elev) - t * t * L * 0.22 + Math.abs(py) * 0.18, py * fanW)
+    }
+    g.computeVertexNormals(); g.rotateY(-az); g.translate(x, 0.36 * s, z)
+    B.add('frond', g)
+  }
+}
+
+// Concrete twin-pole HV switchgear H-frame gantry + optional inclined brace pole (photos 140918-140925)
+export function utilityPoleGantry(B, x, z, { ry = 0, span = 1.95, stay = false, cabinet = false } = {}) {
+  B.frame(x, 0, z, ry, () => {
+    for (const s of [-1, 1]) {
+      const pz = s * span / 2
+      B.add('concrete', new THREE.CylinderGeometry(0.11, 0.17, 8.6, 10).translate(0, 4.3, pz), { collide: true })
+      B.collider(box(-0.22, 0, pz - 0.22, 0.22, 2.5, pz + 0.22))
+    }
+    // Galvanized steel H-crossarms & switchgear rack (bushings on Z-span switchgear; 3-phase line crossarms in X)
+    B.add('metal', box(-0.14, 5.45, -span / 2 - 0.35, 0.14, 5.58, span / 2 + 0.35))
+    B.add('metal', box(-0.20, 5.18, -span / 2 - 0.15, 0.20, 5.26, span / 2 + 0.15))
+    for (const pz of [-span / 2, span / 2]) B.add('metal', box(-0.82, 8.05, pz - 0.08, 0.82, 8.15, pz + 0.08))
+    // HV porcelain/terracotta bushings & grey recloser/switchgear housings
+    for (const pz of [-0.58, 0.0, 0.58]) {
+      B.add('panel', new THREE.CylinderGeometry(0.09, 0.12, 0.62, 8).translate(-0.08, 5.88, pz))
+    }
+    for (const ox of [-0.55, 0.0, 0.55]) {
+      B.add('ceramic', new THREE.CylinderGeometry(0.05, 0.06, 0.42, 8).translate(ox, 8.38, -span / 2))
+      B.add('ceramic', new THREE.CylinderGeometry(0.05, 0.06, 0.42, 8).translate(ox, 8.38, span / 2))
+    }
+    B.add('concrete', box(-0.22, 5.58, 0.16, 0.22, 6.02, 0.72))
+    B.add('concrete', box(-0.18, 5.58, -0.78, 0.18, 5.95, -0.32))
+    if (cabinet) {
+      B.frame(-0.28, 3.25, span / 2, -Math.PI / 2, () => {
+        B.add('cabinet', box(-0.26, -0.36, -0.22, 0.26, 0.36, 0.22))
+      })
+    }
+    if (stay) {
+      // Inclined twin pole brace & "TO JUMP OVER A FENCE IS NOT ALLOWED" timber sign (photos 140921-140925)
+      limb(B, 'concrete', new THREE.Vector3(0.05, 0, span + 1.25), new THREE.Vector3(0, 8.3, span + 1.45), 0.12, 0.08, 8)
+      limb(B, 'concrete', new THREE.Vector3(0, 0, span + 3.4), new THREE.Vector3(0, 8.3, span + 1.45), 0.12, 0.08, 8)
+      B.add('wood', new THREE.CylinderGeometry(0.08, 0.09, 1.35, 7).translate(0.35, 0.675, span + 2.2))
+      B.add('wood', box(0.32, 1.15, span + 2.0, 0.38, 1.42, span + 2.4))
+    }
+  })
+}
+
+export function parkBench(B, x, z, ry = 0) {
+  B.frame(x, 0, z, ry, () => {
+    for (const dx of [-0.65, 0.65]) B.add('concrete', box(dx - 0.08, 0, -0.22, dx + 0.08, 0.44, 0.22), { collide: true })
+    B.add('concrete', box(-0.88, 0.44, -0.26, 0.88, 0.52, 0.26), { collide: true })
+    B.add('wood', box(-0.88, 0.52, -0.24, 0.88, 0.56, 0.24))
+  })
+}

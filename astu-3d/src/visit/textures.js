@@ -568,3 +568,190 @@ export function cloudTex(seed = 5) {
   t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace
   return t
 }
+
+// smooth weathered tarmac asphalt for Central Avenue (photos/street/140903-140916)
+export function asphaltTex(seed = 23) {
+  const S = 512, [c, g] = canvas(S), r = rng(seed)
+  g.fillStyle = '#585b5e'; g.fillRect(0, 0, S, S)
+  blotches(g, S, S, 45, r, ['72,75,78', '104,106,108', '58,60,64'], 18, 95, 0.16)
+  for (let i = 0; i < 4500; i++) {
+    const x = r() * S, y = r() * S, v = 64 + Math.floor(r() * 55)
+    g.fillStyle = `rgba(${v},${v},${v + 2},0.35)`; g.fillRect(x, y, 1.5, 1.5)
+  }
+  grain(g, S, S, 18, r)
+  return tex(c)
+}
+
+// precast concrete storm-drain cover slabs along Central Avenue east curb (photos 140918-140925)
+export function stormDrainTex(seed = 24) {
+  const W = 256, H = 512, [c, g] = canvas(W, H), r = rng(seed)
+  g.fillStyle = '#565249'; g.fillRect(0, 0, W, H)
+  const rows = 8, rh = H / rows
+  for (let j = 0; j < rows; j++) {
+    const y0 = j * rh + 3, h = rh - 6, t = 0.93 + r() * 0.14
+    g.fillStyle = `rgb(${[204 * t, 198 * t, 184 * t].map(Math.round)})`
+    g.fillRect(3, y0, W - 6, h)
+    g.fillStyle = 'rgba(255,252,240,0.32)'; g.fillRect(3, y0, W - 6, 2)
+    g.fillStyle = 'rgba(40,36,28,0.28)'; g.fillRect(3, y0 + h - 2.5, W - 6, 2.5)
+    // twin lift / drainage holes near outer ends
+    g.fillStyle = '#403d37'
+    for (const hx of [W * 0.28, W * 0.72]) {
+      g.beginPath(); g.arc(hx, y0 + h / 2, 4.5, 0, Math.PI * 2); g.fill()
+    }
+  }
+  blotches(g, W, H, 20, r, ['130,122,106', '235,230,215'], 14, 65, 0.12)
+  grain(g, W, H, 14, r)
+  return tex(c)
+}
+
+// interlocking light tile sidewalk behind the cypress colonnade (photos 140918-140925)
+export function cobbleWalkTex(seed = 25) {
+  const S = 512, [c, g] = canvas(S), r = rng(seed)
+  g.fillStyle = '#8b8270'; g.fillRect(0, 0, S, S)
+  const rows = 8, cols = 8, cw = S / cols, rh = S / rows
+  for (let j = 0; j < rows; j++) {
+    const off = j % 2 ? cw / 2 : 0
+    for (let i = -1; i <= cols; i++) {
+      const x = i * cw + off + 1.5, y = j * rh + 1.5, t = 0.92 + r() * 0.15
+      g.fillStyle = `rgb(${[218 * t, 206 * t, 178 * t].map(Math.round)})`
+      g.fillRect(x, y, cw - 3, rh - 3)
+    }
+  }
+  blotches(g, S, S, 24, r, ['150,138,116', '242,235,214'], 18, 70, 0.11)
+  grain(g, S, S, 12, r)
+  return tex(c)
+}
+
+// white pole-mounted electrical switchgear cabinet with black triangle logo (photos 140918, 140925)
+export function feederCabinetTex() {
+  const W = 128, H = 192, [c, g] = canvas(W, H)
+  g.fillStyle = '#dcdad2'; g.fillRect(0, 0, W, H)
+  g.strokeStyle = '#9a9890'; g.lineWidth = 4; g.strokeRect(5, 5, W - 10, H - 10)
+  g.fillStyle = '#333638'; g.fillRect(16, 16, W - 32, 7)
+  g.strokeStyle = '#2c2e30'; g.lineWidth = 2.5
+  g.beginPath(); g.moveTo(W / 2, 54); g.lineTo(W / 2 - 18, 86); g.lineTo(W / 2 + 18, 86); g.closePath(); g.stroke()
+  g.fillStyle = '#55585a'; g.fillRect(28, 120, W - 56, 3); g.fillRect(W - 22, H / 2 - 8, 5, 16)
+  return tex(c, { repeat: false })
+}
+
+// concrete brick sidewalk with central yellow tactile guide strip (task7 photos 102545, 102605)
+export function tactileWalkTex(seed = 26) {
+  const W = 512, H = 512, [c, g] = canvas(W, H), r = rng(seed)
+  g.fillStyle = '#9a9385'; g.fillRect(0, 0, W, H)
+  const cols = 10, rows = 14, cw = W / cols, rh = H / rows
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const tactile = i === 4 || i === 5, t = 0.92 + r() * 0.14
+      const rgb = tactile ? [216 * t, 186 * t, 96 * t] : [206 * t, 198 * t, 178 * t]
+      g.fillStyle = `rgb(${rgb.map(Math.round)})`
+      g.fillRect(i * cw + 2, j * rh + 2, cw - 4, rh - 4)
+      if (tactile) {
+        g.strokeStyle = 'rgba(130,104,35,0.45)'; g.lineWidth = 1.6
+        g.strokeRect(i * cw + 8, j * rh + 6, cw - 16, rh - 12)
+      }
+    }
+  }
+  blotches(g, W, H, 18, r, ['150,142,124', '238,232,216'], 16, 70, 0.1)
+  grain(g, W, H, 10, r)
+  return tex(c)
+}
+
+// fan-laid basalt/granite cobblestone street pavers (task2, task4, task5, task8-10)
+export function cobbleRoadTex(seed = 27) {
+  const S = 512, [c, g] = canvas(S), r = rng(seed)
+  g.fillStyle = '#7c7568'; g.fillRect(0, 0, S, S)
+  const rows = 16, cols = 14, rh = S / rows, cw = S / cols
+  for (let j = 0; j < rows; j++) {
+    const off = (j % 2) * cw * 0.45
+    for (let i = -1; i <= cols; i++) {
+      const t = 0.85 + r() * 0.24, w = cw - 3.5, h = rh - 3.5
+      const x = i * cw + off + 1.7 + (r() - 0.5) * 2, y = j * rh + 1.7
+      g.fillStyle = `rgb(${[186 * t, 178 * t, 162 * t].map(Math.round)})`
+      g.fillRect(x, y, w, h)
+      g.fillStyle = 'rgba(255,248,232,0.16)'; g.fillRect(x, y, w, 2)
+    }
+  }
+  blotches(g, S, S, 24, r, ['118,110,94', '224,215,196'], 18, 65, 0.13)
+  grain(g, S, S, 13, r)
+  return tex(c)
+}
+
+// cream geometric patterned concrete sidewalk tiles (task6 alley 102719)
+export function tileWalkTex(seed = 28) {
+  const S = 512, [c, g] = canvas(S), r = rng(seed)
+  g.fillStyle = '#8b8375'; g.fillRect(0, 0, S, S)
+  const n = 8, s = S / n
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const t = 0.92 + r() * 0.12, x = i * s + 2, y = j * s + 2, w = s - 4
+    g.fillStyle = `rgb(${[208 * t, 198 * t, 180 * t].map(Math.round)})`
+    g.fillRect(x, y, w, w)
+    g.strokeStyle = 'rgba(128,118,104,0.35)'; g.lineWidth = 1.5
+    g.beginPath(); g.arc(x + w / 2, y + w / 2, w * 0.28, 0, Math.PI * 2); g.stroke()
+  }
+  blotches(g, S, S, 18, r, ['145,135,118', '235,228,212'], 16, 60, 0.1)
+  grain(g, S, S, 10, r)
+  return tex(c)
+}
+
+// perforated concrete breeze-block screen masonry wall (task1 105748)
+export function perfBlockTex(seed = 29) {
+  const S = 512, [c, g] = canvas(S), r = rng(seed)
+  g.fillStyle = '#c8c0b2'; g.fillRect(0, 0, S, S)
+  blotches(g, S, S, 24, r, ['155,146,132', '222,216,204'], 20, 75, 0.16)
+  const cols = 8, rows = 8, cw = S / cols, rh = S / rows
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const x = i * cw, y = j * rh
+    g.strokeStyle = '#999082'; g.lineWidth = 2; g.strokeRect(x, y, cw, rh)
+    g.fillStyle = '#262420'
+    g.fillRect(x + cw * 0.22, y + rh * 0.22, cw * 0.56, rh * 0.56)
+    g.fillStyle = 'rgba(255,250,235,0.22)'
+    g.fillRect(x + cw * 0.22, y + rh * 0.72, cw * 0.56, 3)
+  }
+  grain(g, S, S, 14, r)
+  return tex(c)
+}
+
+// louvered double door or green slit louver vent panel (task4 dorms, task5 washhouse)
+export function louverDoorTex(body = '#dfd4ad', louver = '#6e6854', halfSplit = true) {
+  const W = 256, H = 512, [c, g] = canvas(W, H)
+  g.fillStyle = body; g.fillRect(0, 0, W, H)
+  g.strokeStyle = '#555040'; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, H - 8)
+  g.fillStyle = '#555040'; g.fillRect(W / 2 - 2, 12, 4, H - 24)
+  const yEnd = halfSplit ? H * 0.45 : H - 16
+  g.fillStyle = louver
+  for (let y = 18; y < yEnd; y += 16) g.fillRect(18, y, W - 36, 7)
+  if (halfSplit) {
+    g.strokeStyle = '#8b8368'; g.lineWidth = 4
+    g.strokeRect(20, H * 0.52, W / 2 - 30, H * 0.42)
+    g.strokeRect(W / 2 + 10, H * 0.52, W / 2 - 30, H * 0.42)
+  }
+  return tex(c, { repeat: false })
+}
+
+// painted steel security grille over dark recessed workshop windows (task9 102307, task10 102157)
+export function securityGrilleTex() {
+  const S = 256, [c, g] = canvas(S)
+  g.fillStyle = '#253542'; g.fillRect(0, 0, S, S)
+  g.strokeStyle = '#5c7f99'; g.lineWidth = 5
+  for (let x = 16; x < S; x += 26) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, S); g.stroke() }
+  for (let y = 32; y < S; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(S, y); g.stroke() }
+  g.strokeRect(4, 4, S - 8, S - 8)
+  return tex(c)
+}
+
+// STEM Center arched entrance fascia board (task9 102318)
+export function stemSignTex() {
+  const W = 768, H = 192, [c, g] = canvas(W, H)
+  g.fillStyle = '#f3f2ec'; g.fillRect(0, 0, W, H)
+  g.strokeStyle = '#2a5885'; g.lineWidth = 6; g.strokeRect(6, 6, W - 12, H - 12)
+  // circular emblem on left
+  g.strokeStyle = '#2a7b8c'; g.lineWidth = 8
+  g.beginPath(); g.arc(92, H / 2, 54, 0, Math.PI * 2); g.stroke()
+  g.fillStyle = '#2a5885'
+  g.beginPath(); g.arc(92, H / 2, 24, 0, Math.PI * 2); g.fill()
+  g.fillStyle = '#1b4776'; g.font = 'bold 54px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'
+  g.fillText('ASTU STEM CENTER', 175, 76)
+  g.fillStyle = '#3b5875'; g.font = 'italic 30px sans-serif'
+  g.fillText('The Center for Renewal of Curiosity', 180, 134)
+  return tex(c, { repeat: false })
+}

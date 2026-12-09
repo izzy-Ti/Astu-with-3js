@@ -471,6 +471,14 @@ export function createMap(container, campus, cb = {}) {
     g.stroke()
   }
 
+  function offsetPoly(pts, d) {
+    return pts.map((p, i) => {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]
+      const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1
+      return [p[0] - (dy / l) * d, p[1] + (dx / l) * d]
+    })
+  }
+
   function drawRoads(g, s) {
     g.lineCap = 'round'; g.lineJoin = 'round'
     const pass = (kinds, widthAdd, color, dash) => {
@@ -483,16 +491,60 @@ export function createMap(container, campus, cb = {}) {
     }
     pass(['path'], 0.9, 'rgba(120,98,62,0.6)')
     pass(['path'], 0, '#d3bf93')
-    pass(['main', 'road'], 3.2, 'rgba(214,205,186,0.95)') // sidewalk / verge
+    pass(['main'], 4.2, 'rgba(214,205,186,0.95)')         // wide avenue sidewalk & drain apron
+    pass(['road'], 3.2, 'rgba(214,205,186,0.95)')
     pass(['main', 'road', 'lane'], 1.2, '#3e3c39')         // curb
     pass(['lane'], 0, '#6f706f')
     pass(['road'], 0, '#7d7d7b')
-    pass(['main'], 0, '#5e5f61')
-    if (s > 0.9) {
+    pass(['main'], 0, '#55575a')
+    // Divided grass median, yellow shoulder stripes, white dashed lane lines, crosswalks & median fan palms
+    g.lineCap = 'butt'
+    pass(['main'], -ROAD_WIDTH.main + 2.2, '#bdb5a2')
+    pass(['main'], -ROAD_WIDTH.main + 1.6, '#648e42')
+    if (s > 0.7) {
+      g.lineWidth = 0.28
+      g.strokeStyle = '#e5be3c'; g.setLineDash([])
+      for (const r of campus.roads) {
+        if (r.kind !== 'main') continue
+        for (const d of [-1.05, 1.05, -4.9, 4.9]) {
+          g.beginPath(); traceLine(g, offsetPoly(r.pts, d)); g.stroke()
+        }
+        g.strokeStyle = 'rgba(244,242,234,0.88)'; g.setLineDash([2.2, 2.2])
+        for (const d of [-3.0, 3.0]) { g.beginPath(); traceLine(g, offsetPoly(r.pts, d)); g.stroke() }
+        g.strokeStyle = '#e5be3c'; g.setLineDash([])
+      }
       g.lineWidth = 0.35
-      pass(['main'], -ROAD_WIDTH.main + 0.35, '#e6c35c', [3, 2.6])
       pass(['road'], -ROAD_WIDTH.road + 0.25, 'rgba(255,255,255,0.7)', [2.2, 2.6])
     }
+    if (s > 1.0) {
+      for (const r of campus.roads) {
+        if (r.kind !== 'main') continue
+        for (let i = 1; i < r.pts.length; i++) {
+          const [ax, ay] = r.pts[i - 1], [bx, by] = r.pts[i], len = Math.hypot(bx - ax, by - ay)
+          const ux = (bx - ax) / (len || 1), uy = (by - ay) / (len || 1), nx = -uy, ny = ux
+          for (let t = 6; t < len - 6; t += 8.5) {
+            const mx = ax + ux * t, my = ay + uy * t
+            g.fillStyle = '#3d6f2c'; g.beginPath(); g.arc(mx, my, 0.78, 0, TAU); g.fill()
+            g.fillStyle = '#73ab4f'; g.beginPath(); g.arc(mx - 0.15, my - 0.15, 0.45, 0, TAU); g.fill()
+            if (r.name === 'Central Avenue') {
+              g.fillStyle = '#355c28'
+              g.beginPath(); g.arc(mx + nx * 6.9, my + ny * 6.9, 0.62, 0, TAU); g.fill()
+              g.beginPath(); g.arc(mx - nx * 6.9, my - ny * 6.9, 0.62, 0, TAU); g.fill()
+            }
+          }
+          if (r.name === 'Central Avenue') {
+            for (const p of r.pts.slice(1, -1)) {
+              g.fillStyle = 'rgba(242,240,232,0.88)'
+              for (const side of [-3.0, 3.0]) for (let off = -1.4; off <= 1.4; off += 0.72) {
+                g.save(); g.translate(p[0] + nx * (side + off), p[1] + ny * (side + off)); g.rotate(Math.atan2(by - ay, bx - ax))
+                g.fillRect(-1.3, -0.18, 2.6, 0.36); g.restore()
+              }
+            }
+          }
+        }
+      }
+    }
+    g.lineCap = 'round'
     g.setLineDash([])
   }
 

@@ -76,6 +76,32 @@ const materials = {
   grass: mat({ tex: T.grassTex(), rep: 1 / 2.5, color: 0xc4b48c }),
   paving: mat({ tex: T.pavingTex(), rep: 1 / 3, roughness: 0.95, color: 0xcbc8c0 }),
   road: mat({ tex: T.concreteTex(5), rep: 1 / 6, color: 0x8d8984, roughness: 0.97 }),
+  asphalt: mat({ tex: T.asphaltTex(), rep: 1 / 8, roughness: 0.92 }),
+  stormDrain: mat({ tex: T.stormDrainTex(), rep: [1, 1 / 4.8], roughness: 0.94 }),
+  cobbleWalk: mat({ tex: T.cobbleWalkTex(), rep: 1 / 3, roughness: 0.93 }),
+  cabinet: mat({ tex: T.feederCabinetTex(), roughness: 0.45, metalness: 0.25 }),
+  stripeYellow: mat({ color: 0xdfaa2e, roughness: 0.85, noShadow: true }),
+  stripeWhite: mat({ color: 0xebe9e0, roughness: 0.85, noShadow: true }),
+  // Zone 5 tasks 1-10
+  tealDado: mat({ tex: T.renderTex('#587972', 19), rep: 1 / 4 }),
+  dormYellow: mat({ tex: T.renderTex('#c79f4f', 20), rep: 1 / 4 }),
+  skyBlue: mat({ tex: T.renderTex('#8db4c8', 21), rep: 1 / 3 }),
+  dormRoof: mat({ tex: T.roofTex(22), rep: 1 / 3, color: 0xb7b5ad, roughness: 0.52, metalness: 0.45, side: THREE.DoubleSide }),
+  roofTeal: mat({ tex: T.roofTex(23), rep: 1 / 2.2, color: 0x4ca8a4, roughness: 0.48, metalness: 0.4, side: THREE.DoubleSide }),
+  rustIron: mat({ color: 0x5c4237, roughness: 0.72, metalness: 0.45 }),
+  galvSteel: mat({ color: 0xd0d4d4, roughness: 0.42, metalness: 0.55 }),
+  cobbleRoad: mat({ tex: T.cobbleRoadTex(), rep: 1 / 2.6, roughness: 0.94 }),
+  tileWalk: mat({ tex: T.tileWalkTex(), rep: 1 / 2.2, roughness: 0.9 }),
+  tactileWalk: mat({ tex: T.cobbleWalkTex(30), rep: 1 / 2.0, roughness: 0.92 }),
+  perfBlock: mat({ tex: T.perfBlockTex(), rep: 1 / 2.2, roughness: 0.92 }),
+  washTaupe: mat({ tex: T.renderTex('#7e715d', 24), rep: 1 / 3 }),
+  greenDoor: mat({ tex: T.louverDoorTex('#465a48', '#2c3a2d', false), roughness: 0.72, noShadow: true }),
+  dormDoor: mat({ tex: T.louverDoorTex('#dfd4ad', '#78725a', true), roughness: 0.68, noShadow: true }),
+  stemWall: mat({ tex: T.renderTex('#dfc67a', 25), rep: 1 / 4 }),
+  stemTrim: mat({ color: 0xa84336, roughness: 0.75 }),
+  blueGate: mat({ color: 0x739db5, roughness: 0.55, metalness: 0.25 }),
+  blueGrille: mat({ tex: T.securityGrilleTex(), roughness: 0.35, metalness: 0.4, noShadow: true }),
+  stemSign: mat({ tex: T.stemSignTex(), roughness: 0.4, noShadow: true }),
   // vegetation
   bark: mat({ tex: T.barkTex(), rep: 1 }),
   palmBark: mat({ tex: T.palmBarkTex(), rep: 1 }),
@@ -333,8 +359,12 @@ const TP = {
   stair: { label: 'Stair tower', sub: 'Blocks 508 / 509', icon: 'stairs', go: () => placePlayer(11.5, 0.1, 0.2, 1.35) },
   gal: { label: 'Top corridor', sub: '3rd floor', icon: 'layers', go: () => placePlayer(-10, 0.45 + 3 * 3.4 + 0.05, -7, -Math.PI / 2) },
   cafe: { label: 'Café', sub: 'East side', icon: 'coffee', go: () => placePlayer(27.5, 0.1, 0.4, -2.3) },
+  avenue: { label: 'Central Ave', sub: 'Boulevard & poles', icon: 'avenue', go: () => placePlayer(95.8, 0.16, 14, 0) },
   b510: { label: 'Block 510', sub: 'Inner court', icon: 'building', go: () => placePlayer(-33, 0.1, 0, Math.PI / 2) },
-  stone: { label: 'Stone ends', sub: 'Round balconies', icon: 'wall', go: () => placePlayer(-30, 0.1, 5.5, -1.78) },
+  north: { label: 'North Path', sub: 'Compound & hedge', icon: 'path', go: () => { const c = Math.cos(SITE_ROT), s = Math.sin(SITE_ROT); placePlayer(-68 * c - (-36) * s, 0.1, -68 * s + (-36) * c, -Math.PI / 2) } },
+  spine: { label: 'West Spine', sub: 'Road & crosswalk', icon: 'avenue', go: () => { const c = Math.cos(SITE_ROT), s = Math.sin(SITE_ROT); placePlayer(-227 * c - (-11) * s, 0.12, -227 * s + (-11) * c, -Math.PI * 0.62) } },
+  dorms: { label: 'Male Dorms', sub: 'Alley & washhouse', icon: 'building', go: () => { const c = Math.cos(SITE_ROT), s = Math.sin(SITE_ROT); placePlayer(-282 * c - (-4) * s, 0.1, -282 * s + (-4) * c, Math.PI * 0.88) } },
+  stem: { label: 'STEM Center', sub: 'Corridor & labs', icon: 'wall', go: () => { const c = Math.cos(SITE_ROT), s = Math.sin(SITE_ROT); placePlayer(-66 * c - 78 * s, 0.1, -66 * s + 78 * c, -Math.PI * 0.72) } },
 }
 $('#hud').innerHTML = `
   <header>
@@ -359,7 +389,7 @@ $('#hud').innerHTML = `
     <button id="bHide" class="ib" title="Hide the interface (H)" aria-label="Hide the interface">${icon('eyeoff')}</button>
   </footer>`
 $('#where').innerHTML = `${icon('pin')}<span id="wname"></span><i id="wfloor"></i>`
-$('#mini').innerHTML = `<img id="mapimg" alt=""><div id="me">${icon('arrow')}</div><span class="n">N</span><span class="sc"><i></i>50 m</span>`
+$('#mini').innerHTML = `<img id="mapimg" alt=""><div id="me">${icon('arrow')}</div><span class="n">N</span><span class="sc"><i></i>100 m</span>`
 $('#bWalk').onclick = () => setMode('walk')
 $('#bOrbit').onclick = () => setMode('orbit')
 $('#bHQ').onclick = () => setHQ(!hq)
@@ -387,16 +417,16 @@ function whereAmI() {
 }
 
 // ------------------------------------------------------------------ minimap: one top-down render of the real scene
-const MAP = { half: 92, c: toWorld(-22, 0) }
+const MAP = { half: 250, c: new THREE.Vector3(-125, 0, 5) }
 function makeMinimap() {
   const S = 420
-  const cam = new THREE.OrthographicCamera(-MAP.half, MAP.half, MAP.half, -MAP.half, 1, 600)
-  cam.position.set(MAP.c.x, 300, MAP.c.z); cam.up.set(0, 0, -1); cam.lookAt(MAP.c.x, 0, MAP.c.z)
+  const cam = new THREE.OrthographicCamera(-MAP.half, MAP.half, MAP.half, -MAP.half, 1, 700)
+  cam.position.set(MAP.c.x, 340, MAP.c.z); cam.up.set(0, 0, -1); cam.lookAt(MAP.c.x, 0, MAP.c.z)
   const fog = scene.fog; scene.fog = null
-  for (const k of ['left', 'bottom']) SC[k] = -120
-  for (const k of ['right', 'top']) SC[k] = 120
+  for (const k of ['left', 'bottom']) SC[k] = -260
+  for (const k of ['right', 'top']) SC[k] = 260
   SC.updateProjectionMatrix()
-  sun.target.position.set(MAP.c.x, 0, MAP.c.z); sun.position.copy(sun.target.position).addScaledVector(sunDir, 200)
+  sun.target.position.set(MAP.c.x, 0, MAP.c.z); sun.position.copy(sun.target.position).addScaledVector(sunDir, 360)
   sun.target.updateMatrixWorld()
   renderer.setPixelRatio(1); renderer.setSize(S, S, false)
   renderer.render(scene, cam)
