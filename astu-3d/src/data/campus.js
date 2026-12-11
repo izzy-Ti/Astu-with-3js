@@ -133,7 +133,7 @@ function L(z, text, at, kind = 'landmark') {
 }
 
 // ===================================== CAMPUS-WIDE ROADS (full.jpg px) ======================
-R(0, 'main', [[538,388],[541,600],[545,842],[550,1000],[553,1150]], 'Central Avenue')
+R(0, 'main', [[538,388],[539,495],[541,600],[545,842],[550,1000],[553,1150]], 'Central Avenue')
 R(0, 'road', [[215,397],[538,390]], 'North Road')
 R(0, 'road', [[538,390],[543,370],[633,321],[706,260],[746,189],[774,95],[783,66]], 'North-East Diagonal')
 R(0, 'road', [[85,718],[540,716],[905,712]], 'Middle Ring Road')
@@ -180,6 +180,7 @@ R(0, 'road', [[633,321],[640,335],[908,328]], 'Zone 4 North Road')
   A(0, 'paved', [[463.1, 562.9], [479.9, 558.4], [482.7, 569.0], [465.9, 573.5]], 'Café terrace')
 
   B(z, 970, 470, 55, 15); B(z, 1040, 375, 45, 18, 'staff')
+  B(z, 1110, 335, 14, 34, 'staff', 0, 'Central Ave Stone Pavilion')
   // ASTU Postgraduate Library & Liberal Library
   B(z, 1060, 505, 55, 40, 'modern', 0, 'ASTU Postgraduate Library')
   B(z, 1095, 440, 40, 40, 'glass', 0, 'Liberal Library')
@@ -503,7 +504,7 @@ function rng(seed) {
   }
 }
 
-export const ROAD_WIDTH = { main: 9, road: 5.5, lane: 3.4, path: 2.2 }
+export const ROAD_WIDTH = { main: 11.5, road: 5.5, lane: 3.4, path: 2.2 }
 // Scale: the football pitch in stadium.png measures 630 x 400 px = 105 x 68 m, and stadium.png maps
 // onto full.jpg at ~0.12 -> ~1.35-1.39 m per map unit.
 export const METERS_PER_UNIT = 1.35

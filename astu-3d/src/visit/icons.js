@@ -7,6 +7,7 @@ const P = {
   moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z"/>',
   pin: '<path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.500 15.4 12 21 12 21Z"/><circle cx="12" cy="10.5" r="2.2"/>',
   path: '<path d="M9 3 6 21"/><path d="m15 3 3 18"/><path d="M12 4v3"/><path d="M12 10.500v3"/><path d="M12 17v3"/>',
+  avenue: '<path d="M6 3 2.5 21"/><path d="M18 3 21.5 21"/><path d="M11 3v18"/><path d="M13 3v18"/><path d="M8.5 7v2"/><path d="M8 14v2"/><path d="M15.5 7v2"/><path d="M16 14v2"/>',
   stairs: '<path d="M4 20h4v-4h4v-4h4V8h4V4"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>',
   coffee: '<path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9Z"/><path d="M16 10h1.500a2.500 2.500 0 0 1 0 5H16"/><path d="M8 3v2.500"/><path d="M12 3v2.500"/><path d="M4 21h13"/>',
